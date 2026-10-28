@@ -5,20 +5,20 @@
   <div class="page-header">
     <div>
       <h2>Request Approval Management</h2>
-      <p>Review loan and repayment requests submitted by users.</p>
+      <p>Review user registrations, loan, repayment and fund transaction requests.</p>
     </div>
 
     <button
       type="button"
       class="btn-refresh"
-      (click)="loadRequests()"
-      [disabled]="loading">
+      (click)="refreshAll()"
+      [disabled]="loading || loadingUsers || loadingFundRequests">
       <span class="refresh-icon">↻</span>
-      {{ loading ? 'Loading...' : 'Refresh' }}
+      {{ loading || loadingUsers || loadingFundRequests ? 'Loading...' : 'Refresh All' }}
     </button>
   </div>
 
-  <!-- ALERTS -->
+  <!-- LOAN / REPAYMENT ALERTS -->
   <div class="alert-box alert-error" *ngIf="errorMessage">
     <span>⚠</span>
     {{ errorMessage }}
@@ -29,17 +29,297 @@
     {{ successMessage }}
   </div>
 
-  <!-- SUMMARY -->
+  <!-- ===================================================== -->
+  <!-- USER REGISTRATION APPROVALS -->
+  <!-- ===================================================== -->
+
+  <div class="table-card">
+
+    <div class="table-header">
+      <div>
+        <h3>User Registration Requests</h3>
+        <p>Review and approve registrations belonging to your CMRC.</p>
+      </div>
+
+      <span class="request-count">
+        {{ pendingUsers.length }} Pending
+      </span>
+    </div>
+
+    <div class="alert-box alert-error" *ngIf="userErrorMessage">
+      <span>⚠</span>
+      {{ userErrorMessage }}
+    </div>
+
+    <div class="alert-box alert-success" *ngIf="userSuccessMessage">
+      <span>✓</span>
+      {{ userSuccessMessage }}
+    </div>
+
+    <div class="loading-container" *ngIf="loadingUsers">
+      <div class="loader"></div>
+      <p>Loading pending registrations...</p>
+    </div>
+
+    <div
+      class="empty-state"
+      *ngIf="!loadingUsers && !userErrorMessage && pendingUsers.length === 0">
+
+      <div class="empty-icon">👥</div>
+      <h3>No Pending User Registrations</h3>
+      <p>New registrations awaiting approval will appear here.</p>
+
+      <button
+        type="button"
+        class="btn-refresh"
+        (click)="loadPendingUsers()">
+        Refresh Registrations
+      </button>
+    </div>
+
+    <div
+      class="table-responsive"
+      *ngIf="!loadingUsers && pendingUsers.length > 0">
+
+      <table class="approval-table">
+        <thead>
+          <tr>
+            <th>User ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>CMRC</th>
+            <th>District</th>
+            <th>Taluka</th>
+            <th>Account Number</th>
+            <th>Opening Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let user of pendingUsers">
+
+            <td><span class="request-id">#{{ user.id }}</span></td>
+            <td><strong>{{ user.name }}</strong></td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.cmrcName || 'CMRC not assigned' }}</td>
+            <td>{{ user.district || '-' }}</td>
+            <td>{{ user.taluka || '-' }}</td>
+            <td>{{ user.accountNo || '-' }}</td>
+
+            <td>
+              {{
+                user.accountOpeningDate
+                  ? (user.accountOpeningDate | date:'dd MMM yyyy')
+                  : '-'
+              }}
+            </td>
+
+            <td>
+              <span class="status-badge status-pending">
+                <span class="status-dot"></span>
+                {{ user.accountStatus }}
+              </span>
+            </td>
+
+            <td>
+              <div class="registration-actions">
+                <button
+                  type="button"
+                  class="btn-approve"
+                  [disabled]="processingUserId !== null"
+                  (click)="approveUser(user)">
+                  {{ processingUserId === user.id ? 'Processing...' : 'Approve' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-reject"
+                  [disabled]="processingUserId !== null"
+                  (click)="rejectUser(user)">
+                  Reject
+                </button>
+              </div>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- FUND RECEIPT / PAYMENT APPROVALS -->
+  <!-- ===================================================== -->
+
+  <div class="table-card">
+
+    <div class="table-header">
+      <div>
+        <h3>Fund Receipt / Payment Approval Requests</h3>
+        <p>Review fund transactions before balances are updated.</p>
+      </div>
+
+      <span class="request-count">
+        {{ fundRequests.length }} Pending
+      </span>
+    </div>
+
+    <div class="alert-box alert-error" *ngIf="fundErrorMessage">
+      <span>⚠</span>
+      {{ fundErrorMessage }}
+    </div>
+
+    <div class="alert-box alert-success" *ngIf="fundSuccessMessage">
+      <span>✓</span>
+      {{ fundSuccessMessage }}
+    </div>
+
+    <div class="loading-container" *ngIf="loadingFundRequests">
+      <div class="loader"></div>
+      <p>Loading fund approval requests...</p>
+    </div>
+
+    <div
+      class="empty-state"
+      *ngIf="!loadingFundRequests &&
+             !fundErrorMessage &&
+             fundRequests.length === 0">
+
+      <div class="empty-icon">💰</div>
+      <h3>No Pending Fund Requests</h3>
+      <p>Submitted Receipt and Payment requests will appear here.</p>
+
+      <button
+        type="button"
+        class="btn-refresh"
+        (click)="loadFundRequests()">
+        Refresh Fund Requests
+      </button>
+    </div>
+
+    <div
+      class="table-responsive"
+      *ngIf="!loadingFundRequests && fundRequests.length > 0">
+
+      <table class="approval-table">
+        <thead>
+          <tr>
+            <th>Request ID</th>
+            <th>Transaction Type</th>
+            <th>VO / ALF</th>
+            <th>Village</th>
+            <th>Category</th>
+            <th>Amount</th>
+            <th>Transaction Date</th>
+            <th>Requested By</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let request of fundRequests">
+
+            <td>
+              <span class="request-id">#{{ request.id }}</span>
+            </td>
+
+            <td>
+              <span
+                class="type-badge"
+                [ngClass]="{
+                  'type-create': getFundRequestType(request) === 'Receipt',
+                  'type-update': getFundRequestType(request) === 'Payment'
+                }">
+                {{ getFundRequestType(request) }}
+              </span>
+            </td>
+
+            <td>{{ request.voAlfName || '-' }}</td>
+            <td>{{ request.villageName || '-' }}</td>
+            <td>{{ request.category || request.transactionType || '-' }}</td>
+
+            <td class="amount-cell">
+              ₹{{ formatAmount(request.amount) }}
+            </td>
+
+            <td>
+              {{
+                request.transactionDate
+                  ? (request.transactionDate | date:'dd MMM yyyy')
+                  : (request.createdAt
+                      ? (request.createdAt | date:'dd MMM yyyy')
+                      : '-')
+              }}
+            </td>
+
+            <td>{{ request.requestedByName || 'Unknown User' }}</td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="{
+                  'status-pending': request.status === 'PENDING',
+                  'status-approved': request.status === 'APPROVED',
+                  'status-rejected': request.status === 'REJECTED'
+                }">
+                <span class="status-dot"></span>
+                {{ request.status || 'PENDING' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="registration-actions">
+
+                <button
+                  type="button"
+                  class="btn-refresh"
+                  (click)="openFundDetailsPopup(request)">
+                  Details
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-approve"
+                  [disabled]="request.status !== 'PENDING' ||
+                              processingFundRequestId !== null"
+                  (click)="approveFundRequest(request)">
+                  {{ processingFundRequestId === request.id ? 'Processing...' : 'Approve' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-reject"
+                  [disabled]="request.status !== 'PENDING' ||
+                              processingFundRequestId !== null"
+                  (click)="rejectFundRequest(request)">
+                  Reject
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- LOAN / REPAYMENT SUMMARY -->
+  <!-- ===================================================== -->
+
   <div class="summary-card">
     <div class="summary-icon">📋</div>
     <div class="summary-content">
-      <span class="summary-label">Total Pending Requests</span>
+      <span class="summary-label">Total Pending Loan & Repayment Requests</span>
       <h3>{{ requests.length }}</h3>
       <p>Requests waiting for admin review</p>
     </div>
   </div>
 
-  <!-- LOADING -->
   <div class="loading-container" *ngIf="loading">
     <div class="loader"></div>
     <p>Loading approval requests...</p>
@@ -47,7 +327,10 @@
 
   <ng-container *ngIf="!loading">
 
+    <!-- =================================================== -->
     <!-- LOAN APPROVAL TABLE -->
+    <!-- =================================================== -->
+
     <div class="table-card">
 
       <div class="table-header">
@@ -56,9 +339,7 @@
           <p>Review loan creation, update and delete requests.</p>
         </div>
 
-        <span class="request-count">
-          {{ loanRequests.length }} Requests
-        </span>
+        <span class="request-count">{{ loanRequests.length }} Requests</span>
       </div>
 
       <div class="empty-state" *ngIf="loanRequests.length === 0">
@@ -85,9 +366,7 @@
           <tbody>
             <tr *ngFor="let request of loanRequests">
 
-              <td>
-                <span class="request-id">#{{ request.id }}</span>
-              </td>
+              <td><span class="request-id">#{{ request.id }}</span></td>
 
               <td>
                 <span
@@ -125,9 +404,7 @@
                 <span class="requested-by">
                   {{ request.requestedByName || 'Unknown User' }}
                 </span>
-                <small class="sub-text">
-                  User ID: {{ request.requestedByUserId }}
-                </small>
+                <small class="sub-text">User ID: {{ request.requestedByUserId }}</small>
               </td>
 
               <td class="amount-cell">
@@ -136,18 +413,10 @@
 
               <td>
                 <span class="date-text">
-                  {{
-                    request.createdAt
-                      ? (request.createdAt | date:'dd MMM yyyy')
-                      : '-'
-                  }}
+                  {{ request.createdAt ? (request.createdAt | date:'dd MMM yyyy') : '-' }}
                 </span>
                 <small class="sub-text">
-                  {{
-                    request.createdAt
-                      ? (request.createdAt | date:'hh:mm a')
-                      : ''
-                  }}
+                  {{ request.createdAt ? (request.createdAt | date:'hh:mm a') : '' }}
                 </small>
               </td>
 
@@ -179,7 +448,10 @@
       </div>
     </div>
 
+    <!-- =================================================== -->
     <!-- REPAYMENT APPROVAL TABLE -->
+    <!-- =================================================== -->
+
     <div class="table-card">
 
       <div class="table-header">
@@ -188,9 +460,7 @@
           <p>Review EMI payment and paid EMI edit requests.</p>
         </div>
 
-        <span class="request-count">
-          {{ repaymentRequests.length }} Requests
-        </span>
+        <span class="request-count">{{ repaymentRequests.length }} Requests</span>
       </div>
 
       <div class="empty-state" *ngIf="repaymentRequests.length === 0">
@@ -219,9 +489,7 @@
           <tbody>
             <tr *ngFor="let request of repaymentRequests">
 
-              <td>
-                <span class="request-id">#{{ request.id }}</span>
-              </td>
+              <td><span class="request-id">#{{ request.id }}</span></td>
 
               <td>
                 <span
@@ -247,33 +515,18 @@
                 <span class="requested-by">
                   {{ request.requestedByName || 'Unknown User' }}
                 </span>
-                <small class="sub-text">
-                  User ID: {{ request.requestedByUserId }}
-                </small>
+                <small class="sub-text">User ID: {{ request.requestedByUserId }}</small>
               </td>
 
-              <td class="amount-cell">
-                ₹{{ getRequestedPaidAmount(request) }}
-              </td>
-
-              <td class="amount-cell">
-                ₹{{ getRequestedPenaltyAmount(request) }}
-              </td>
+              <td class="amount-cell">₹{{ getRequestedPaidAmount(request) }}</td>
+              <td class="amount-cell">₹{{ getRequestedPenaltyAmount(request) }}</td>
 
               <td>
                 <span class="date-text">
-                  {{
-                    request.createdAt
-                      ? (request.createdAt | date:'dd MMM yyyy')
-                      : '-'
-                  }}
+                  {{ request.createdAt ? (request.createdAt | date:'dd MMM yyyy') : '-' }}
                 </span>
                 <small class="sub-text">
-                  {{
-                    request.createdAt
-                      ? (request.createdAt | date:'hh:mm a')
-                      : ''
-                  }}
+                  {{ request.createdAt ? (request.createdAt | date:'hh:mm a') : '' }}
                 </small>
               </td>
 
@@ -305,11 +558,10 @@
       </div>
     </div>
 
-    <!-- NO REQUESTS -->
     <div class="empty-state" *ngIf="requests.length === 0">
       <div class="empty-icon">📭</div>
-      <h3>No Pending Requests</h3>
-      <p>New loan and repayment approval requests will appear here.</p>
+      <h3>No Pending Loan or Repayment Requests</h3>
+      <p>New loan and repayment requests will appear here.</p>
 
       <button
         type="button"
@@ -321,7 +573,10 @@
 
   </ng-container>
 
-  <!-- DETAILS POPUP -->
+  <!-- ===================================================== -->
+  <!-- LOAN / REPAYMENT DETAILS POPUP -->
+  <!-- ===================================================== -->
+
   <div
     class="modal-backdrop"
     *ngIf="showDetailsPopup && selectedRequest"
@@ -333,7 +588,6 @@
       aria-modal="true"
       (click)="$event.stopPropagation()">
 
-      <!-- POPUP HEADER -->
       <div class="modal-header">
 
         <div class="modal-title-group">
@@ -368,43 +622,7 @@
 
       </div>
 
-      <!-- POPUP BODY -->
       <div class="modal-body">
-
-        <!-- REQUEST OVERVIEW -->
-        <div class="request-overview">
-
-          <div class="overview-item">
-            <span class="overview-label">Request Status</span>
-            <span
-              class="status-badge"
-              [ngClass]="{
-                'status-pending': selectedRequest!.status === 'PENDING',
-                'status-approved': selectedRequest!.status === 'APPROVED',
-                'status-rejected': selectedRequest!.status === 'REJECTED'
-              }">
-              <span class="status-dot"></span>
-              {{ selectedRequest!.status }}
-            </span>
-          </div>
-
-          <div class="overview-item">
-            <span class="overview-label">Submitted By</span>
-            <strong>{{ selectedRequest!.requestedByName || '-' }}</strong>
-          </div>
-
-          <div class="overview-item">
-            <span class="overview-label">Submitted On</span>
-            <strong>
-              {{
-                selectedRequest!.createdAt
-                  ? (selectedRequest!.createdAt | date:'dd MMM yyyy, hh:mm a')
-                  : '-'
-              }}
-            </strong>
-          </div>
-
-        </div>
 
         <!-- REPAYMENT DETAILS -->
         <ng-container *ngIf="isRepaymentRequest(selectedRequest!)">
@@ -426,63 +644,47 @@
             </div>
 
             <div class="financial-highlight">
-
               <div>
                 <span>Original Scheduled EMI</span>
                 <strong class="highlight-amount">
                   ₹{{ formatAmount(selectedRequest?.repaymentDetails?.scheduledAmount) }}
                 </strong>
               </div>
-
               <div>
                 <span>Currently Paid</span>
-                <strong>
-                  ₹{{ formatAmount(selectedRequest?.repaymentDetails?.currentPaidAmount) }}
-                </strong>
+                <strong>₹{{ formatAmount(selectedRequest?.repaymentDetails?.currentPaidAmount) }}</strong>
               </div>
-
               <div>
                 <span>Requested Total Paid</span>
                 <strong class="highlight-amount">
                   ₹{{ formatAmount(selectedRequest?.repaymentDetails?.requestedPaidAmount) }}
                 </strong>
               </div>
-
               <div>
                 <span>Requested Penalty</span>
                 <strong>
                   ₹{{ formatAmount(selectedRequest?.repaymentDetails?.requestedPenaltyAmount) }}
                 </strong>
               </div>
-
             </div>
 
             <div class="detail-grid">
-
               <div class="detail-item">
                 <span>Approval Request ID</span>
                 <strong>{{ selectedRequest?.id }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Repayment Record ID</span>
-                <strong>
-                  {{ selectedRequest?.repaymentDetails?.repaymentId ?? getRepaymentId(selectedRequest) }}
-                </strong>
+                <strong>{{ selectedRequest?.repaymentDetails?.repaymentId ?? getRepaymentId(selectedRequest) }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Loan ID</span>
                 <strong>{{ selectedRequest?.loanId ?? '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Installment Number</span>
-                <strong>
-                  {{ selectedRequest?.repaymentDetails?.installmentNo ?? '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.repaymentDetails?.installmentNo ?? '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Installment Due Date</span>
                 <strong>
@@ -493,7 +695,6 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Payment Date</span>
                 <strong>
@@ -504,28 +705,18 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Principal Amount</span>
-                <strong>
-                  ₹{{ formatAmount(selectedRequest?.repaymentDetails?.principalAmount) }}
-                </strong>
+                <strong>₹{{ formatAmount(selectedRequest?.repaymentDetails?.principalAmount) }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Interest Amount</span>
-                <strong>
-                  ₹{{ formatAmount(selectedRequest?.repaymentDetails?.interestAmount) }}
-                </strong>
+                <strong>₹{{ formatAmount(selectedRequest?.repaymentDetails?.interestAmount) }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Current Penalty</span>
-                <strong>
-                  ₹{{ formatAmount(selectedRequest?.repaymentDetails?.currentPenaltyAmount) }}
-                </strong>
+                <strong>₹{{ formatAmount(selectedRequest?.repaymentDetails?.currentPenaltyAmount) }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Requested Regular Repayment</span>
                 <strong>
@@ -536,169 +727,109 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Current Payment Status</span>
-                <strong>
-                  {{ selectedRequest?.repaymentDetails?.paymentStatus ?? '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.repaymentDetails?.paymentStatus ?? '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>CMRC ID</span>
                 <strong>{{ selectedRequest?.cmrcId ?? '-' }}</strong>
               </div>
-
               <div class="detail-item detail-item-full">
                 <span>Repayment Remark</span>
-                <strong>
-                  {{ selectedRequest?.repaymentDetails?.remark || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.repaymentDetails?.remark || '-' }}</strong>
               </div>
-
             </div>
           </section>
 
-          <!-- REMAINING AMOUNT -->
           <section class="detail-section">
-
             <div class="section-heading">
               <span class="section-icon">🧮</span>
               <div>
                 <h3>EMI Balance Calculation</h3>
-                <p>Balance before the request and projected balance after approval</p>
+                <p>Balance before and after the requested payment</p>
               </div>
             </div>
 
             <div class="financial-highlight">
-
               <div>
                 <span>Remaining Before Request</span>
-                <strong>
-                  ₹{{ formatAmount(selectedRequest?.repaymentDetails?.remainingBeforeRequest) }}
-                </strong>
+                <strong>₹{{ formatAmount(selectedRequest?.repaymentDetails?.remainingBeforeRequest) }}</strong>
               </div>
-
               <div>
                 <span>Remaining After Approval</span>
-                <strong class="highlight-amount">
-                  ₹{{ formatAmount(selectedRequest?.repaymentDetails?.remainingAfterRequest) }}
-                </strong>
+                <strong class="highlight-amount">₹{{ formatAmount(selectedRequest?.repaymentDetails?.remainingAfterRequest) }}</strong>
               </div>
-
             </div>
 
             <p class="sub-text">
               Requested paid amount is the total paid amount for this installment,
               not an additional payment.
             </p>
-
           </section>
 
-          <!-- LINKED LOAN AND ORGANIZATION -->
           <section class="detail-section">
-
             <div class="section-heading">
               <span class="section-icon">🏢</span>
               <div>
                 <h3>Linked Loan & Organization Details</h3>
-                <p>Borrower and organization information associated with this repayment</p>
+                <p>Borrower and organization information</p>
               </div>
             </div>
 
             <div class="detail-grid">
-
               <div class="detail-item">
                 <span>Loan ID</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.id ?? selectedRequest?.loanId ?? '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.id ?? selectedRequest?.loanId ?? '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Woman / Borrower Name</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.womanName || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.womanName || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Husband Name</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.husbandName || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.husbandName || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Mobile Number</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.mobileNo || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.mobileNo || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>CMRC Name</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.cmrcName || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.cmrcName || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>CMRC ID</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.cmrcId ?? selectedRequest?.cmrcId ?? '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.cmrcId ?? selectedRequest?.cmrcId ?? '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>VO / ALF Name</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.voAlfName || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.voAlfName || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Village Name</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.villageName || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.villageName || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Group Name</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.groupName || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.groupName || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Group ID</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.groupId ?? '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.groupId ?? '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Sanctioned Amount</span>
-                <strong>
-                  ₹{{ formatAmount(selectedRequest?.linkedLoanDetails?.sanctionedAmount) }}
-                </strong>
+                <strong>₹{{ formatAmount(selectedRequest?.linkedLoanDetails?.sanctionedAmount) }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Processing Fee</span>
-                <strong>
-                  ₹{{ formatAmount(selectedRequest?.linkedLoanDetails?.processingFee) }}
-                </strong>
+                <strong>₹{{ formatAmount(selectedRequest?.linkedLoanDetails?.processingFee) }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Monthly EMI</span>
-                <strong>
-                  ₹{{ formatAmount(selectedRequest?.linkedLoanDetails?.monthlyEmi) }}
-                </strong>
+                <strong>₹{{ formatAmount(selectedRequest?.linkedLoanDetails?.monthlyEmi) }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Interest Rate</span>
                 <strong>
@@ -709,14 +840,10 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Interest Type</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.interestType || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.interestType || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Repayment Period</span>
                 <strong>
@@ -727,14 +854,10 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Loan Purpose</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.loanPurpose || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.loanPurpose || '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Loan Given Date</span>
                 <strong>
@@ -745,32 +868,23 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Loan Status</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.loanStatus || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.loanStatus || '-' }}</strong>
               </div>
-
               <div class="detail-item detail-item-full">
                 <span>Borrower Address</span>
-                <strong>
-                  {{ selectedRequest?.linkedLoanDetails?.address || '-' }}
-                </strong>
+                <strong>{{ selectedRequest?.linkedLoanDetails?.address || '-' }}</strong>
               </div>
-
             </div>
           </section>
 
         </ng-container>
 
-        <!-- LOAN DETAILS POPUP -->
+        <!-- LOAN DETAILS -->
         <ng-container *ngIf="!isRepaymentRequest(selectedRequest!)">
 
-          <!-- APPLICANT DETAILS -->
           <section class="detail-section">
-
             <div class="section-heading">
               <span class="section-icon">👤</span>
               <div>
@@ -780,38 +894,30 @@
             </div>
 
             <div class="detail-grid">
-
               <div class="detail-item">
                 <span>Woman / Applicant Name</span>
                 <strong>{{ getLoanValue(selectedRequest, 'womanName') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Husband Name</span>
                 <strong>{{ getLoanValue(selectedRequest, 'husbandName') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Mobile Number</span>
                 <strong>{{ getLoanValue(selectedRequest, 'mobileNo') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Woman ID</span>
                 <strong>{{ getLoanValue(selectedRequest, 'womanId') }}</strong>
               </div>
-
               <div class="detail-item detail-item-full">
                 <span>Address</span>
                 <strong>{{ getLoanValue(selectedRequest, 'address') }}</strong>
               </div>
-
             </div>
           </section>
 
-          <!-- ORGANIZATION DETAILS -->
           <section class="detail-section">
-
             <div class="section-heading">
               <span class="section-icon">🏢</span>
               <div>
@@ -821,43 +927,34 @@
             </div>
 
             <div class="detail-grid">
-
               <div class="detail-item">
                 <span>CMRC Name</span>
                 <strong>{{ getLoanValue(selectedRequest, 'cmrcName') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>CMRC ID</span>
                 <strong>{{ getLoanValue(selectedRequest, 'cmrcId') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>VO / ALF Name</span>
                 <strong>{{ getLoanValue(selectedRequest, 'voAlfName') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Village Name</span>
                 <strong>{{ getLoanValue(selectedRequest, 'villageName') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Group Name</span>
                 <strong>{{ getLoanValue(selectedRequest, 'groupName') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Group ID</span>
                 <strong>{{ getLoanValue(selectedRequest, 'groupId') }}</strong>
               </div>
-
             </div>
           </section>
 
-          <!-- LOAN FINANCIAL DETAILS -->
           <section class="detail-section">
-
             <div class="section-heading">
               <span class="section-icon">💰</span>
               <div>
@@ -867,21 +964,16 @@
             </div>
 
             <div class="financial-highlight">
-
               <div>
                 <span>Sanctioned Amount</span>
                 <strong class="highlight-amount">
                   ₹{{ formatAmount(getLoanValue(selectedRequest, 'sanctionedAmount')) }}
                 </strong>
               </div>
-
               <div>
                 <span>Processing Fee</span>
-                <strong>
-                  ₹{{ formatAmount(getLoanValue(selectedRequest, 'processingFee')) }}
-                </strong>
+                <strong>₹{{ formatAmount(getLoanValue(selectedRequest, 'processingFee')) }}</strong>
               </div>
-
               <div>
                 <span>Disbursed / Net Amount</span>
                 <strong>
@@ -894,16 +986,13 @@
                   }}
                 </strong>
               </div>
-
             </div>
 
             <div class="detail-grid">
-
               <div class="detail-item">
                 <span>Loan Purpose</span>
                 <strong>{{ getLoanValue(selectedRequest, 'loanPurpose') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Loan Given Date</span>
                 <strong>
@@ -914,17 +1003,14 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Loan Status</span>
                 <strong>{{ getLoanValue(selectedRequest, 'loanStatus') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Existing Loan ID</span>
                 <strong>{{ selectedRequest?.loanId ?? '-' }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Repayment Period</span>
                 <strong>
@@ -935,7 +1021,6 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Interest Rate</span>
                 <strong>
@@ -946,32 +1031,23 @@
                   }}
                 </strong>
               </div>
-
               <div class="detail-item">
                 <span>Interest Type</span>
                 <strong>{{ getLoanValue(selectedRequest, 'interestType') }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Monthly EMI</span>
-                <strong>
-                  ₹{{ formatAmount(getLoanValue(selectedRequest, 'monthlyEmi')) }}
-                </strong>
+                <strong>₹{{ formatAmount(getLoanValue(selectedRequest, 'monthlyEmi')) }}</strong>
               </div>
-
               <div class="detail-item">
                 <span>Total Interest Received</span>
-                <strong>
-                  ₹{{ formatAmount(getLoanValue(selectedRequest, 'totalInterestReceived')) }}
-                </strong>
+                <strong>₹{{ formatAmount(getLoanValue(selectedRequest, 'totalInterestReceived')) }}</strong>
               </div>
-
             </div>
           </section>
 
         </ng-container>
 
-        <!-- ORIGINAL REQUEST DATA -->
         <details class="raw-data">
           <summary>View original submitted request data</summary>
           <pre>{{ selectedRequest?.requestData }}</pre>
@@ -979,7 +1055,6 @@
 
       </div>
 
-      <!-- MODAL FOOTER -->
       <div class="modal-footer">
 
         <button
@@ -996,13 +1071,7 @@
             class="btn-reject"
             [disabled]="processingRequestId === selectedRequest?.id"
             (click)="rejectRequest(selectedRequest!)">
-
-            {{
-              processingRequestId === selectedRequest?.id
-                ? 'Processing...'
-                : 'Reject Request'
-            }}
-
+            {{ processingRequestId === selectedRequest?.id ? 'Processing...' : 'Reject Request' }}
           </button>
 
           <button
@@ -1010,13 +1079,184 @@
             class="btn-approve"
             [disabled]="processingRequestId === selectedRequest?.id"
             (click)="approveRequest(selectedRequest!)">
+            {{ processingRequestId === selectedRequest?.id ? 'Processing...' : '✓ Approve Request' }}
+          </button>
 
-            {{
-              processingRequestId === selectedRequest?.id
-                ? 'Processing...'
-                : '✓ Approve Request'
-            }}
+        </ng-container>
 
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- FUND REQUEST DETAILS POPUP -->
+  <!-- ===================================================== -->
+
+  <div
+    class="modal-backdrop"
+    *ngIf="showFundDetailsPopup && selectedFundRequest"
+    (click)="closeFundDetailsPopup()">
+
+    <div
+      class="details-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+
+        <div class="modal-title-group">
+          <div class="modal-title-icon">💰</div>
+
+          <div>
+            <h2>Fund Request Details</h2>
+            <p>
+              Request #{{ selectedFundRequest.id }}
+              <span class="header-separator">•</span>
+              {{ getFundRequestType(selectedFundRequest) }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Close"
+          (click)="closeFundDetailsPopup()">
+          &times;
+        </button>
+
+      </div>
+
+      <div class="modal-body">
+
+        <section class="detail-section">
+
+          <div class="section-heading">
+            <span class="section-icon">💵</span>
+            <div>
+              <h3>Transaction Information</h3>
+              <p>Receipt or payment submitted for approval</p>
+            </div>
+          </div>
+
+          <div class="financial-highlight">
+            <div>
+              <span>Transaction Amount</span>
+              <strong class="highlight-amount">
+                ₹{{ formatAmount(selectedFundRequest.amount) }}
+              </strong>
+            </div>
+            <div>
+              <span>Request Status</span>
+              <strong>{{ selectedFundRequest.status || 'PENDING' }}</strong>
+            </div>
+          </div>
+
+          <div class="detail-grid">
+
+            <div class="detail-item">
+              <span>Approval Request ID</span>
+              <strong>{{ selectedFundRequest.id }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span>Transaction ID</span>
+              <strong>{{ selectedFundRequest.transactionId ?? '-' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span>Transaction Type</span>
+              <strong>{{ selectedFundRequest.transactionType || '-' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span>Category</span>
+              <strong>{{ selectedFundRequest.category || '-' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span>VO / ALF</span>
+              <strong>{{ selectedFundRequest.voAlfName || '-' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span>Village</span>
+              <strong>{{ selectedFundRequest.villageName || '-' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span>CMRC ID</span>
+              <strong>{{ selectedFundRequest.cmrcId ?? '-' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span>Requested By</span>
+              <strong>{{ selectedFundRequest.requestedByName || '-' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span>Transaction Date</span>
+              <strong>
+                {{
+                  selectedFundRequest.transactionDate
+                    ? (selectedFundRequest.transactionDate | date:'dd MMM yyyy')
+                    : '-'
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-item">
+              <span>Submitted Date</span>
+              <strong>
+                {{
+                  selectedFundRequest.createdAt
+                    ? (selectedFundRequest.createdAt | date:'dd MMM yyyy, hh:mm a')
+                    : '-'
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-item detail-item-full">
+              <span>Remark</span>
+              <strong>{{ selectedFundRequest.remark || '-' }}</strong>
+            </div>
+
+          </div>
+        </section>
+
+        <details class="raw-data">
+          <summary>View original fund request data</summary>
+          <pre>{{ selectedFundRequest | json }}</pre>
+        </details>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="closeFundDetailsPopup()">
+          Close
+        </button>
+
+        <ng-container *ngIf="selectedFundRequest.status === 'PENDING'">
+
+          <button
+            type="button"
+            class="btn-reject"
+            [disabled]="processingFundRequestId !== null"
+            (click)="rejectFundRequest(selectedFundRequest)">
+            Reject Request
+          </button>
+
+          <button
+            type="button"
+            class="btn-approve"
+            [disabled]="processingFundRequestId !== null"
+            (click)="approveFundRequest(selectedFundRequest)">
+            {{ processingFundRequestId === selectedFundRequest.id ? 'Processing...' : '✓ Approve Request' }}
           </button>
 
         </ng-container>

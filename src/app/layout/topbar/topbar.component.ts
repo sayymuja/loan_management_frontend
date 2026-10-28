@@ -15,10 +15,16 @@ export class TopbarComponent implements OnInit, OnDestroy {
   userName: string = '';
   userEmail: string = '';
 
+  // Logged-in user role
+  currentRole: string = '';
+
   currentLanguage: string =
     localStorage.getItem('language') || 'en';
 
   isAdmin: boolean = false;
+  isSuperAdmin: boolean = false;
+  isUser: boolean = false;
+
   pendingRequestCount: number = 0;
 
   private notificationSubscription?: Subscription;
@@ -33,6 +39,10 @@ export class TopbarComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadUserRole();
   }
+
+  // ==========================================
+  // LOAD USER DETAILS
+  // ==========================================
 
   loadUserDetails(): void {
     const userData = localStorage.getItem('user');
@@ -67,6 +77,10 @@ export class TopbarComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ==========================================
+  // LOAD USER ROLE
+  // ==========================================
+
   loadUserRole(): void {
     const userData = localStorage.getItem('user');
     let role = localStorage.getItem('role') || '';
@@ -74,25 +88,84 @@ export class TopbarComponent implements OnInit, OnDestroy {
     if (userData) {
       try {
         const user = JSON.parse(userData);
+
         role = user?.role || role;
-      } catch {
-        // Use the separately saved role, if available.
+
+      } catch (error) {
+        console.error(
+          'Unable to read user role:',
+          error
+        );
       }
     }
 
-    role = role
+    this.currentRole = role
       .trim()
-      .replace(/^ROLE_/, '')
+      .replace(/^ROLE_/i, '')
       .toUpperCase();
 
-    this.isAdmin = role === 'ADMIN';
+    this.isAdmin = this.currentRole === 'ADMIN';
 
+    this.isSuperAdmin =
+      this.currentRole === 'SUPER_ADMIN';
+
+    this.isUser = this.currentRole === 'USER';
+
+    // Load pending approvals only for ADMIN
     if (this.isAdmin) {
       this.loadPendingRequestCount();
     }
   }
 
+  // ==========================================
+  // ROLE DISPLAY LABEL
+  // ==========================================
+
+  getRoleLabel(): string {
+    switch (this.currentRole) {
+      case 'SUPER_ADMIN':
+        return 'SUPER ADMIN';
+
+      case 'ADMIN':
+        return 'ADMIN';
+
+      case 'USER':
+        return 'USER';
+
+      default:
+        return 'UNKNOWN ROLE';
+    }
+  }
+
+  // ==========================================
+  // ROLE CSS CLASS
+  // ==========================================
+
+  getRoleClass(): string {
+    switch (this.currentRole) {
+      case 'SUPER_ADMIN':
+        return 'role-super-admin';
+
+      case 'ADMIN':
+        return 'role-admin';
+
+      case 'USER':
+        return 'role-user';
+
+      default:
+        return 'role-unknown';
+    }
+  }
+
+  // ==========================================
+  // PENDING APPROVAL NOTIFICATIONS
+  // ==========================================
+
   loadPendingRequestCount(): void {
+
+    // Prevent duplicate subscriptions
+    this.notificationSubscription?.unsubscribe();
+
     this.notificationSubscription = interval(30000)
       .pipe(
         startWith(0),
@@ -118,19 +191,19 @@ export class TopbarComponent implements OnInit, OnDestroy {
       });
   }
 
-  ngOnDestroy(): void {
-    this.notificationSubscription?.unsubscribe();
+  // ==========================================
+  // OPEN APPROVAL REQUESTS
+  // ==========================================
+
+  openApprovalRequests(): void {
+    if (this.isAdmin) {
+      this.router.navigate(['/approval-requests']);
+    }
   }
 
-  logout(): void {
-    this.notificationSubscription?.unsubscribe();
-
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('role');
-
-    this.router.navigate(['/login']);
-  }
+  // ==========================================
+  // CHANGE LANGUAGE
+  // ==========================================
 
   changeLanguage(event: Event): void {
     const selectElement =
@@ -144,9 +217,26 @@ export class TopbarComponent implements OnInit, OnDestroy {
 
     window.location.reload();
   }
-  openApprovalRequests(): void {
-  if (this.isAdmin) {
-    this.router.navigate(['/approval-requests']);
+
+  // ==========================================
+  // LOGOUT
+  // ==========================================
+
+  logout(): void {
+    this.notificationSubscription?.unsubscribe();
+
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('role');
+
+    this.router.navigate(['/login']);
   }
-}
+
+  // ==========================================
+  // CLEANUP
+  // ==========================================
+
+  ngOnDestroy(): void {
+    this.notificationSubscription?.unsubscribe();
+  }
 }

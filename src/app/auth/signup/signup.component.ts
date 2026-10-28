@@ -72,7 +72,9 @@ export class SignupComponent {
       'Sindewahi', 'Warora'
     ],
 
-    'Dhule': ['Dhule', 'Sakri', 'Shirpur', 'Shindkheda'],
+    'Dhule': [
+      'Dhule', 'Sakri', 'Shirpur', 'Shindkheda'
+    ],
 
     'Gadchiroli': [
       'Gadchiroli', 'Aheri', 'Armori', 'Bhamragad', 'Chamorshi',
@@ -86,7 +88,8 @@ export class SignupComponent {
     ],
 
     'Hingoli': [
-      'Hingoli', 'Basmath', 'Kalamnuri', 'Sengaon', 'Aundha Nagnath'
+      'Hingoli', 'Basmath', 'Kalamnuri', 'Sengaon',
+      'Aundha Nagnath'
     ],
 
     'Jalgaon': [
@@ -109,12 +112,17 @@ export class SignupComponent {
 
     'Latur': [
       'Latur', 'Ausa', 'Chakur', 'Deoni', 'Jalkot',
-      'Nilanga', 'Renapur', 'Shirur Anantpal', 'Udgir', 'Ahmedpur'
+      'Nilanga', 'Renapur', 'Shirur Anantpal', 'Udgir',
+      'Ahmedpur'
     ],
 
-    'Mumbai City': ['Mumbai City'],
+    'Mumbai City': [
+      'Mumbai City'
+    ],
 
-    'Mumbai Suburban': ['Andheri', 'Borivali', 'Kurla'],
+    'Mumbai Suburban': [
+      'Andheri', 'Borivali', 'Kurla'
+    ],
 
     'Nagpur': [
       'Nagpur Urban', 'Nagpur Rural', 'Hingna', 'Kamptee',
@@ -204,13 +212,15 @@ export class SignupComponent {
     ],
 
     'Washim': [
-      'Washim', 'Malegaon', 'Mangrulpir', 'Manora', 'Karanja', 'Risod'
+      'Washim', 'Malegaon', 'Mangrulpir', 'Manora',
+      'Karanja', 'Risod'
     ],
 
     'Yavatmal': [
       'Yavatmal', 'Arni', 'Babhulgaon', 'Darwha', 'Digras',
       'Ghatanji', 'Kalamb', 'Kelapur', 'Mahagaon', 'Maregaon',
-      'Ner', 'Pusad', 'Ralegaon', 'Umarkhed', 'Wani', 'Zari-Jamani'
+      'Ner', 'Pusad', 'Ralegaon', 'Umarkhed', 'Wani',
+      'Zari-Jamani'
     ]
   };
 
@@ -225,15 +235,16 @@ export class SignupComponent {
   // District Change
   onDistrictChange(): void {
     this.taluka = '';
-    this.selectedTalukas = this.districtTalukaMap[this.district] || [];
+    this.selectedTalukas =
+      this.districtTalukaMap[this.district] || [];
   }
 
   // Signup
   signup(): void {
-
     this.message = '';
     this.errorMessage = '';
 
+    // Required field validation
     if (
       !this.name.trim() ||
       !this.email.trim() ||
@@ -248,6 +259,22 @@ export class SignupComponent {
       return;
     }
 
+    // Password validation
+    if (this.password.length < 8) {
+      this.errorMessage =
+        'Password must be at least 8 characters long.';
+      return;
+    }
+
+    // Email validation
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(this.email.trim())) {
+      this.errorMessage = 'Please enter a valid email address.';
+      return;
+    }
+
+    // Prepare signup request
     const user = {
       name: this.name.trim(),
       email: this.email.trim(),
@@ -261,11 +288,14 @@ export class SignupComponent {
 
     this.authService.signup(user).subscribe({
 
-      next: (response) => {
-        console.log(response);
+      next: (response: any) => {
+        console.log('Signup response:', response);
 
-        this.message = 'Signup successful!';
+        this.message =
+          response?.message ||
+          'Signup successful! Please wait for account approval.';
 
+        // Reset form fields
         this.name = '';
         this.email = '';
         this.password = '';
@@ -278,11 +308,19 @@ export class SignupComponent {
         this.selectedTalukas = [];
       },
 
-      error: (error) => {
-        console.error(error);
+      error: (error: any) => {
+        console.error('Signup error:', error);
 
-        this.errorMessage =
-          error.error?.message || 'Signup failed';
+        if (typeof error.error === 'string') {
+          this.errorMessage = error.error;
+        } else {
+          this.errorMessage =
+            error.error?.message ||
+            error.error?.error ||
+            (error.status === 0
+              ? 'Unable to connect to the server. Please try again.'
+              : 'Signup failed. Please try again.');
+        }
       }
     });
   }

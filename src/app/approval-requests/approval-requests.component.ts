@@ -14,15 +14,45 @@ interface ApprovalRequest {
   createdAt: string;
   reviewedAt?: string;
   adminRemarks?: string;
-
-  // Parsed requestData - existing loan popup compatibility
   loanDetails?: any;
-
-  // Actual repayment record from backend
   repaymentDetails?: any;
-
-  // Linked loan information from backend
   linkedLoanDetails?: any;
+}
+
+interface UserRegistrationRequest {
+  id: number;
+  name: string;
+  email: string;
+  cmrcId: number | null;
+  cmrcName: string | null;
+  district: string;
+  taluka: string;
+  accountNo: string;
+  accountOpeningDate: string | null;
+  role: string;
+  accountStatus: string;
+}
+
+interface FundApprovalRequest {
+  id: number;
+  requestType?: string;
+  status: string;
+  requestData?: string | any;
+  requestedByName?: string;
+  requestedByUserId?: number;
+  cmrcId?: number;
+  createdAt?: string;
+
+  transactionId?: number;
+  transactionType?: string;
+  category?: string;
+  amount?: number | string;
+  transactionDate?: string;
+  remark?: string;
+  voAlfName?: string;
+  villageName?: string;
+
+  [key: string]: any;
 }
 
 @Component({
@@ -32,27 +62,72 @@ interface ApprovalRequest {
 })
 export class ApprovalRequestsComponent implements OnInit {
 
-  requests: ApprovalRequest[] = [];
+  // =========================================================
+  // LOAN AND REPAYMENT APPROVALS
+  // =========================================================
 
+  requests: ApprovalRequest[] = [];
   loading = false;
   processingRequestId: number | null = null;
-
   errorMessage = '';
   successMessage = '';
-
   selectedRequest: ApprovalRequest | null = null;
   showDetailsPopup = false;
 
   private readonly apiUrl =
     'http://localhost:8080/api/admin/loan-approvals';
 
+  // =========================================================
+  // USER REGISTRATION APPROVALS
+  // =========================================================
+
+  pendingUsers: UserRegistrationRequest[] = [];
+  loadingUsers = false;
+  processingUserId: number | null = null;
+  userErrorMessage = '';
+  userSuccessMessage = '';
+
+  private readonly userApprovalApiUrl =
+    'http://localhost:8080/api/admin/users';
+
+  // =========================================================
+  // FUND RECEIPT / PAYMENT APPROVALS
+  // =========================================================
+
+  fundRequests: FundApprovalRequest[] = [];
+  loadingFundRequests = false;
+  processingFundRequestId: number | null = null;
+
+  fundErrorMessage = '';
+  fundSuccessMessage = '';
+
+  selectedFundRequest: FundApprovalRequest | null = null;
+  showFundDetailsPopup = false;
+
+  private readonly fundApprovalApiUrl =
+    'http://localhost:8080/api/fund-management/approvals';
+
   constructor(private http: HttpClient) {}
 
   ngOnInit(): void {
     this.loadRequests();
+    this.loadPendingUsers();
+    this.loadFundRequests();
   }
 
-  // SEPARATE LOAN AND REPAYMENT REQUESTS
+  // =========================================================
+  // REFRESH ALL APPROVAL SECTIONS
+  // =========================================================
+
+  refreshAll(): void {
+    this.loadRequests();
+    this.loadPendingUsers();
+    this.loadFundRequests();
+  }
+
+  // =========================================================
+  // LOAN / REPAYMENT REQUEST FILTERS
+  // =========================================================
 
   get loanRequests(): ApprovalRequest[] {
     return this.requests.filter(
@@ -67,9 +142,7 @@ export class ApprovalRequestsComponent implements OnInit {
   }
 
   isRepaymentRequest(request: ApprovalRequest): boolean {
-    const type = (request.requestType || '')
-      .trim()
-      .toUpperCase();
+    const type = (request.requestType || '').trim().toUpperCase();
 
     return [
       'PAY_EMI',
@@ -82,9 +155,7 @@ export class ApprovalRequestsComponent implements OnInit {
   }
 
   isEditPaymentRequest(request: ApprovalRequest): boolean {
-    const type = (request.requestType || '')
-      .trim()
-      .toUpperCase();
+    const type = (request.requestType || '').trim().toUpperCase();
 
     return [
       'EDIT_EMI',
@@ -94,9 +165,7 @@ export class ApprovalRequestsComponent implements OnInit {
   }
 
   getRequestTypeLabel(request: ApprovalRequest): string {
-    const type = (request.requestType || '')
-      .trim()
-      .toUpperCase();
+    const type = (request.requestType || '').trim().toUpperCase();
 
     switch (type) {
       case 'PAY_EMI':
@@ -125,7 +194,9 @@ export class ApprovalRequestsComponent implements OnInit {
     }
   }
 
-  // LOAD PENDING REQUESTS
+  // =========================================================
+  // LOAD LOAN / REPAYMENT REQUESTS
+  // =========================================================
 
   loadRequests(): void {
     this.loading = true;
@@ -134,7 +205,7 @@ export class ApprovalRequestsComponent implements OnInit {
     this.http.get<ApprovalRequest[]>(
       `${this.apiUrl}/pending`
     ).subscribe({
-      next: (data) => {
+      next: data => {
         this.requests = (data || []).map(request => {
           let requestDetails: any = {};
 
@@ -144,8 +215,7 @@ export class ApprovalRequestsComponent implements OnInit {
             );
 
             requestDetails =
-              parsedData &&
-              typeof parsedData === 'object'
+              parsedData && typeof parsedData === 'object'
                 ? parsedData
                 : {};
           } catch (error) {
@@ -157,11 +227,7 @@ export class ApprovalRequestsComponent implements OnInit {
 
           return {
             ...request,
-
-            // Keep existing loan popup functionality
             loanDetails: requestDetails,
-
-            // Retain structured backend details
             repaymentDetails: request.repaymentDetails,
             linkedLoanDetails: request.linkedLoanDetails
           };
@@ -181,24 +247,356 @@ export class ApprovalRequestsComponent implements OnInit {
 
         this.loading = false;
       },
-
-      error: (error) => {
+      error: error => {
         this.loading = false;
-
         this.errorMessage =
           error.status === 403
             ? 'Access denied. Only ADMIN can review requests.'
-            : 'Unable to load approval requests. Please try again.';
+            : error.error?.message ||
+              'Unable to load approval requests. Please try again.';
+
+        console.error('Approval requests error:', error);
+      }
+    });
+  }
+
+  // =========================================================
+  // LOAD FUND RECEIPT / PAYMENT REQUESTS
+  // =========================================================
+
+  loadFundRequests(): void {
+    this.loadingFundRequests = true;
+    this.fundErrorMessage = '';
+
+    this.http.get<FundApprovalRequest[]>(
+      `${this.fundApprovalApiUrl}/pending`
+    ).subscribe({
+      next: data => {
+        this.fundRequests = (data || []).map(item => {
+          let details: any = {};
+
+          if (typeof item.requestData === 'string') {
+            try {
+              details = JSON.parse(item.requestData || '{}');
+            } catch (error) {
+              console.error(
+                `Unable to parse fund request #${item.id}`,
+                error
+              );
+            }
+          } else if (
+            item.requestData &&
+            typeof item.requestData === 'object'
+          ) {
+            details = item.requestData;
+          }
+
+          // Preserve API fields and expose requestData fields
+          // for straightforward display in the HTML template.
+          return {
+            ...details,
+            ...item,
+            requestData: item.requestData,
+            amount:
+              item.amount ??
+              details.amount ??
+              details.transactionAmount ??
+              details.paidAmount,
+            transactionType:
+              item.transactionType ??
+              details.transactionType ??
+              details.type,
+            category:
+              item.category ??
+              details.category,
+            transactionDate:
+              item.transactionDate ??
+              details.transactionDate ??
+              details.date,
+            remark:
+              item.remark ??
+              details.remark ??
+              details.remarks,
+            voAlfName:
+              item.voAlfName ??
+              details.voAlfName,
+            villageName:
+              item.villageName ??
+              details.villageName
+          };
+        });
+
+        this.loadingFundRequests = false;
+
+        if (this.selectedFundRequest) {
+          const updated = this.fundRequests.find(
+            item => item.id === this.selectedFundRequest!.id
+          );
+
+          if (updated) {
+            this.selectedFundRequest = updated;
+          } else {
+            this.closeFundDetailsPopup();
+          }
+        }
+
+        console.log(
+          'Pending fund approval requests:',
+          this.fundRequests
+        );
+      },
+      error: error => {
+        this.loadingFundRequests = false;
+
+        this.fundErrorMessage =
+          error.status === 403
+            ? 'Access denied. You are not allowed to review fund requests.'
+            : error.error?.message ||
+              'Unable to load Fund Receipt/Payment approvals.';
+
+        console.error('Fund approval requests error:', error);
+      }
+    });
+  }
+
+  // =========================================================
+  // FUND REQUEST DISPLAY HELPERS
+  // =========================================================
+
+  getFundRequestType(request: FundApprovalRequest): string {
+    const value = (
+      request.requestType ||
+      request.transactionType ||
+      request.category ||
+      ''
+    ).toString().trim().toUpperCase();
+
+    if (
+      value.includes('RECEIPT') ||
+      value.includes('RECEIVED') ||
+      value.includes('INCOME') ||
+      value.includes('FUND_RECEIVED') ||
+      value.includes('BANK_FUND_RECEIVED')
+    ) {
+      return 'Receipt';
+    }
+
+    if (
+      value.includes('PAYMENT') ||
+      value.includes('TRANSFER') ||
+      value.includes('EXPENSE') ||
+      value.includes('DISTRIBUT') ||
+      value.includes('FUND_PAID')
+    ) {
+      return 'Payment';
+    }
+
+    return value || 'Fund Transaction';
+  }
+
+  getFundRequestValue(
+    request: FundApprovalRequest | null,
+    field: string
+  ): any {
+    if (!request) {
+      return '-';
+    }
+
+    const value = request[field];
+
+    return value === null ||
+      value === undefined ||
+      value === ''
+        ? '-'
+        : value;
+  }
+
+  openFundDetailsPopup(request: FundApprovalRequest): void {
+    this.selectedFundRequest = request;
+    this.showFundDetailsPopup = true;
+  }
+
+  closeFundDetailsPopup(): void {
+    this.showFundDetailsPopup = false;
+    this.selectedFundRequest = null;
+  }
+
+  // =========================================================
+  // APPROVE FUND REQUEST
+  // =========================================================
+
+  approveFundRequest(request: FundApprovalRequest): void {
+    if (this.processingFundRequestId !== null) {
+      return;
+    }
+
+    if (
+      !confirm(
+        `Approve ${this.getFundRequestType(request)} request #${request.id}?`
+      )
+    ) {
+      return;
+    }
+
+    this.reviewFundRequest(request, 'approve');
+  }
+
+  // =========================================================
+  // REJECT FUND REQUEST
+  // =========================================================
+
+  rejectFundRequest(request: FundApprovalRequest): void {
+    if (this.processingFundRequestId !== null) {
+      return;
+    }
+
+    if (
+      !confirm(
+        `Reject ${this.getFundRequestType(request)} request #${request.id}?`
+      )
+    ) {
+      return;
+    }
+
+    this.reviewFundRequest(request, 'reject');
+  }
+
+  private reviewFundRequest(
+    request: FundApprovalRequest,
+    action: 'approve' | 'reject'
+  ): void {
+    this.processingFundRequestId = request.id;
+    this.fundErrorMessage = '';
+    this.fundSuccessMessage = '';
+
+    this.http.post<any>(
+      `${this.fundApprovalApiUrl}/${request.id}/${action}`,
+      {
+        remarks: action === 'approve'
+          ? 'Approved by Admin'
+          : 'Rejected by Admin'
+      }
+    ).subscribe({
+      next: () => {
+        this.processingFundRequestId = null;
+
+        this.fundSuccessMessage =
+          `${this.getFundRequestType(request)} request #${request.id} ` +
+          `${action === 'approve' ? 'approved' : 'rejected'} successfully.`;
+
+        this.closeFundDetailsPopup();
+        this.loadFundRequests();
+      },
+      error: error => {
+        this.processingFundRequestId = null;
+
+        this.fundErrorMessage =
+          error.error?.message ||
+          `Unable to ${action} fund request #${request.id}.`;
 
         console.error(
-          'Approval requests error:',
+          `Fund request ${action} error:`,
           error
         );
       }
     });
   }
 
-  // OPEN AND CLOSE POPUP
+  // =========================================================
+  // USER REGISTRATION APPROVALS
+  // =========================================================
+
+  loadPendingUsers(): void {
+    this.loadingUsers = true;
+    this.userErrorMessage = '';
+
+    this.http.get<UserRegistrationRequest[]>(
+      `${this.userApprovalApiUrl}/pending`
+    ).subscribe({
+      next: data => {
+        this.pendingUsers = data || [];
+        this.loadingUsers = false;
+      },
+      error: error => {
+        this.loadingUsers = false;
+
+        this.userErrorMessage =
+          error.status === 403
+            ? 'Access denied. Only ADMIN can approve registrations.'
+            : error.error?.message ||
+              'Unable to load pending user registrations.';
+
+        console.error(
+          'Pending user registrations error:',
+          error
+        );
+      }
+    });
+  }
+
+  approveUser(user: UserRegistrationRequest): void {
+    if (this.processingUserId !== null) {
+      return;
+    }
+
+    if (!confirm(`Approve registration for ${user.name}?`)) {
+      return;
+    }
+
+    this.reviewUserRegistration(user, 'approve');
+  }
+
+  rejectUser(user: UserRegistrationRequest): void {
+    if (this.processingUserId !== null) {
+      return;
+    }
+
+    if (!confirm(`Reject registration for ${user.name}?`)) {
+      return;
+    }
+
+    this.reviewUserRegistration(user, 'reject');
+  }
+
+  private reviewUserRegistration(
+    user: UserRegistrationRequest,
+    action: 'approve' | 'reject'
+  ): void {
+    this.processingUserId = user.id;
+    this.userErrorMessage = '';
+    this.userSuccessMessage = '';
+
+    this.http.post<UserRegistrationRequest>(
+      `${this.userApprovalApiUrl}/${user.id}/${action}`,
+      {}
+    ).subscribe({
+      next: () => {
+        this.processingUserId = null;
+
+        this.userSuccessMessage =
+          `${user.name}'s registration has been ` +
+          `${action === 'approve' ? 'approved' : 'rejected'} successfully.`;
+
+        this.loadPendingUsers();
+      },
+      error: error => {
+        this.processingUserId = null;
+
+        this.userErrorMessage =
+          error.error?.message ||
+          `Unable to ${action} this registration. Please try again.`;
+
+        console.error(
+          'User registration review error:',
+          error
+        );
+      }
+    });
+  }
+
+  // =========================================================
+  // LOAN / REPAYMENT DETAILS POPUP
+  // =========================================================
 
   openDetailsPopup(request: ApprovalRequest): void {
     this.selectedRequest = request;
@@ -210,7 +608,9 @@ export class ApprovalRequestsComponent implements OnInit {
     this.selectedRequest = null;
   }
 
-  // EXISTING REQUEST DATA HELPERS
+  // =========================================================
+  // LOAN / REPAYMENT DATA HELPERS
+  // =========================================================
 
   getRequestValue(
     request: ApprovalRequest | null,
@@ -220,8 +620,7 @@ export class ApprovalRequestsComponent implements OnInit {
       return '-';
     }
 
-    const details = request.loanDetails || {};
-    const value = details[field];
+    const value = (request.loanDetails || {})[field];
 
     return value === null ||
       value === undefined ||
@@ -237,16 +636,12 @@ export class ApprovalRequestsComponent implements OnInit {
     return this.getRequestValue(request, field);
   }
 
-  getRepaymentId(
-    request: ApprovalRequest | null
-  ): any {
+  getRepaymentId(request: ApprovalRequest | null): any {
     if (!request) {
       return '-';
     }
 
-    const actualId = request.repaymentDetails?.repaymentId;
-
-    return actualId ??
+    return request.repaymentDetails?.repaymentId ??
       this.getRequestValue(request, 'repaymentId');
   }
 
@@ -293,12 +688,12 @@ export class ApprovalRequestsComponent implements OnInit {
       return '-';
     }
 
-    return value === true || value === 'true'
-      ? 'Yes'
-      : 'No';
+    return value === true || value === 'true' ? 'Yes' : 'No';
   }
 
-  // AMOUNT FORMATTING
+  // =========================================================
+  // COMMON FORMATTING
+  // =========================================================
 
   formatAmount(value: any): string {
     if (
@@ -315,8 +710,6 @@ export class ApprovalRequestsComponent implements OnInit {
       maximumFractionDigits: 2
     });
   }
-
-  // DATE FORMATTING
 
   formatDate(
     value: string | null | undefined
@@ -338,9 +731,15 @@ export class ApprovalRequestsComponent implements OnInit {
     });
   }
 
-  // APPROVE REQUEST
+  // =========================================================
+  // LOAN / REPAYMENT APPROVE AND REJECT
+  // =========================================================
 
   approveRequest(request: ApprovalRequest): void {
+    if (this.processingRequestId !== null) {
+      return;
+    }
+
     if (
       !confirm(
         `Approve ${this.getRequestTypeLabel(request)} request #${request.id}?`
@@ -352,9 +751,11 @@ export class ApprovalRequestsComponent implements OnInit {
     this.reviewRequest(request, 'approve');
   }
 
-  // REJECT REQUEST
-
   rejectRequest(request: ApprovalRequest): void {
+    if (this.processingRequestId !== null) {
+      return;
+    }
+
     if (
       !confirm(
         `Reject ${this.getRequestTypeLabel(request)} request #${request.id}?`
@@ -365,8 +766,6 @@ export class ApprovalRequestsComponent implements OnInit {
 
     this.reviewRequest(request, 'reject');
   }
-
-  // SEND APPROVAL OR REJECTION TO BACKEND
 
   private reviewRequest(
     request: ApprovalRequest,
@@ -394,18 +793,14 @@ export class ApprovalRequestsComponent implements OnInit {
         this.closeDetailsPopup();
         this.loadRequests();
       },
-
-      error: (error) => {
+      error: error => {
         this.processingRequestId = null;
 
         this.errorMessage =
           error.error?.message ||
           `Unable to ${action} this request. Please try again.`;
 
-        console.error(
-          `Request ${action} error:`,
-          error
-        );
+        console.error(`Request ${action} error:`, error);
       }
     });
   }

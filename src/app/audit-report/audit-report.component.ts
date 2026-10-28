@@ -1,4 +1,3 @@
-
 import { Component, OnInit } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 
@@ -143,17 +142,116 @@ interface AuditReportResponse {
   styleUrls: ['./audit-report.component.css']
 })
 export class AuditReportComponent implements OnInit {
+
   private readonly apiUrl =
     'http://localhost:8080/api/audit-report';
 
   reportType: 'MONTHLY' | 'YEARLY' = 'MONTHLY';
+
   financialYear = this.getCurrentFinancialYearStart();
+
   selectedMonth = new Date().getMonth() + 1;
+
   selectedCmrcId = 'ALL';
 
   loading = false;
+
   errorMessage = '';
+
   report: AuditReportResponse | null = null;
+
+  searchTerm = '';
+
+  selectedWoman: AuditWoman | null = null;
+
+  readonly receiptCategories: {
+    label: string;
+    field: keyof AuditLine;
+    category: string;
+  }[] = [
+    {
+      label: 'Fund Received',
+      field: 'fundReceived',
+      category: 'FUND_RECEIVED'
+    },
+    {
+      label: 'Bank Fund Received',
+      field: 'bankFundReceived',
+      category: 'BANK_FUND_RECEIVED'
+    },
+    {
+      label: 'Loan Repayment',
+      field: 'loanRepayment',
+      category: 'LOAN_REPAYMENT'
+    },
+    {
+      label: 'Interest Received',
+      field: 'interestReceived',
+      category: 'INTEREST_RECEIVED'
+    },
+    {
+      label: 'Penalty Received',
+      field: 'penaltyReceived',
+      category: 'PENALTY_RECEIVED'
+    },
+    {
+      label: 'Other Income',
+      field: 'otherIncome',
+      category: 'OTHER_INCOME'
+    }
+  ];
+
+  readonly paymentCategories: {
+    label: string;
+    field: keyof AuditLine;
+    category: string;
+  }[] = [
+    {
+      label: 'Loan Disbursement',
+      field: 'loanDisbursement',
+      category: 'LOAN_DISBURSEMENT'
+    },
+    {
+      label: 'Bank Charges',
+      field: 'bankCharges',
+      category: 'BANK_CHARGES'
+    },
+    {
+      label: 'SMS Charges',
+      field: 'smsCharges',
+      category: 'SMS_CHARGES'
+    },
+    {
+      label: 'Record Fees',
+      field: 'recordFees',
+      category: 'RECORD_FEES'
+    },
+    {
+      label: 'Accountant Expense',
+      field: 'accountantExpense',
+      category: 'ACCOUNTANT_EXPENSE'
+    },
+    {
+      label: 'CMRC Payment',
+      field: 'cmrcPayment',
+      category: 'CMRC_PAYMENT'
+    },
+    {
+      label: 'Kit Expense',
+      field: 'kitExpense',
+      category: 'KIT_EXPENSE'
+    },
+    {
+      label: 'Other Expense',
+      field: 'otherExpense',
+      category: 'OTHER_EXPENSE'
+    },
+    {
+      label: 'Transfer to CMRC',
+      field: 'transferToCmrc',
+      category: 'TRANSFER_TO_CMRC'
+    }
+  ];
 
   readonly months = [
     { value: 4, label: 'April' },
@@ -188,12 +286,124 @@ export class AuditReportComponent implements OnInit {
   get reportLines(): AuditLine[] {
     const lines = this.report?.lines || [];
 
-    if (this.selectedCmrcId === 'ALL') {
-      return lines;
+    const cmrcFiltered = this.selectedCmrcId === 'ALL'
+      ? lines
+      : lines.filter(
+          line => String(line.cmrcId) === this.selectedCmrcId
+        );
+
+    const term = this.searchTerm.trim().toLowerCase();
+
+    if (!term) {
+      return cmrcFiltered;
     }
 
-    return lines.filter(
-      line => String(line.cmrcId) === this.selectedCmrcId
+    return cmrcFiltered.filter(line => {
+      const lineText = [
+        line.cmrcName,
+        line.villageName,
+        line.voAlfName,
+        line.accountNo,
+        line.cmrcId,
+        line.voAlfId
+      ].join(' ').toLowerCase();
+
+      const transactionMatch =
+        (line.transactions || []).some(tx =>
+          [
+            tx.transactionId,
+            tx.transactionDate,
+            tx.transactionType,
+            tx.category,
+            tx.approvalStatus,
+            tx.amount,
+            tx.remark,
+            tx.referenceType,
+            tx.referenceId
+          ].join(' ').toLowerCase().includes(term)
+        );
+
+      const hierarchyMatch =
+        (line.groups || []).some(group =>
+          [
+            group.groupName,
+            group.villageName,
+            group.groupId
+          ].join(' ').toLowerCase().includes(term) ||
+          (group.women || []).some(woman =>
+            [
+              woman.womanName,
+              woman.husbandName,
+              woman.mobileNo,
+              woman.womanId,
+              ...(woman.loans || []).flatMap(loan => [
+                loan.loanId,
+                loan.loanPurpose,
+                loan.loanStatus,
+                ...(loan.installments || []).flatMap(emi => [
+                  emi.repaymentId,
+                  emi.paymentStatus,
+                  emi.remark
+                ])
+              ])
+            ].join(' ').toLowerCase().includes(term)
+          )
+        );
+
+      return lineText.includes(term) ||
+        transactionMatch ||
+        hierarchyMatch;
+    });
+  }
+
+  get hasTransactions(): boolean {
+    return this.reportLines.some(
+      line => (line.transactions || []).length > 0
+    );
+  }
+
+  get transactionCount(): number {
+    return this.reportLines.reduce(
+      (total, line) =>
+        total + (line.transactions || []).length,
+      0
+    );
+  }
+
+  openWomanDetails(woman: AuditWoman): void {
+    this.selectedWoman = woman;
+  }
+
+  closeWomanDetails(): void {
+    this.selectedWoman = null;
+  }
+
+  categoryAmount(
+    line: AuditLine,
+    field: keyof AuditLine
+  ): number {
+    return this.number(
+      line[field] as number | undefined
+    );
+  }
+
+  transactionsForCategory(
+    line: AuditLine,
+    category: string
+  ): AuditTransaction[] {
+
+    const normalize = (value: unknown): string =>
+      String(value ?? '')
+        .toUpperCase()
+        .replace(/[\s-]+/g, '_');
+
+    const target = normalize(category);
+
+    return (line.transactions || []).filter(tx =>
+      normalize(tx.category) === target ||
+      normalize(tx.transactionType) === target ||
+      normalize(tx.category).includes(target) ||
+      normalize(tx.transactionType).includes(target)
     );
   }
 
@@ -310,6 +520,7 @@ export class AuditReportComponent implements OnInit {
 
     try {
       const XLSX = await import('xlsx');
+
       const workbook = XLSX.utils.book_new();
 
       const addSheet = (
@@ -317,10 +528,13 @@ export class AuditReportComponent implements OnInit {
         rows: Record<string, unknown>[]
       ): void => {
         const worksheet = XLSX.utils.json_to_sheet(
-          rows.length ? rows : [{ Information: 'No records found' }]
+          rows.length
+            ? rows
+            : [{ Information: 'No records found' }]
         );
 
-        worksheet['!cols'] = this.calculateColumnWidths(rows);
+        worksheet['!cols'] =
+          this.calculateColumnWidths(rows);
 
         XLSX.utils.book_append_sheet(
           workbook,
@@ -576,6 +790,7 @@ export class AuditReportComponent implements OnInit {
 
     } catch (error) {
       console.error('Audit Excel export failed:', error);
+
       this.errorMessage =
         'Excel export failed. Check that the xlsx package is installed.';
     }
@@ -613,6 +828,7 @@ export class AuditReportComponent implements OnInit {
     value: number | undefined | null
   ): number {
     const parsed = Number(value);
+
     return Number.isFinite(parsed) ? parsed : 0;
   }
 
@@ -635,7 +851,10 @@ export class AuditReportComponent implements OnInit {
       );
 
       return {
-        wch: Math.min(Math.max(maxValueLength + 2, 12), 36)
+        wch: Math.min(
+          Math.max(maxValueLength + 2, 12),
+          36
+        )
       };
     });
   }
@@ -649,7 +868,9 @@ export class AuditReportComponent implements OnInit {
   }
 
   private buildFinancialYears(): number[] {
-    const currentStart = this.getCurrentFinancialYearStart();
+    const currentStart =
+      this.getCurrentFinancialYearStart();
+
     const years: number[] = [];
 
     for (

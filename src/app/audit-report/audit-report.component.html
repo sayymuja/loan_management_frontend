@@ -1,36 +1,32 @@
 
 <div class="audit-page">
+
+  <!-- PAGE HEADER -->
   <div class="page-header">
     <div>
-      <div class="eyebrow">FINANCE &amp; COMPLIANCE</div>
-      <h2>Comprehensive Audit Report</h2>
-      <p>Review receipts, payments, loan recovery and fund reconciliation.</p>
+      <h2><i class="bi bi-journal-check"></i> Financial Audit Report</h2>
+      <p class="page-subtitle">
+        Financial transactions, loan recovery and balance verification
+      </p>
     </div>
 
     <div class="header-actions">
-      <button type="button" class="btn btn-outline-secondary"
-              (click)="printReport()" [disabled]="loading || !reportLines.length">
-        <i class="bi bi-printer"></i> Print / PDF
-      </button>
-      <button type="button" class="btn btn-success"
-              (click)="exportExcel()" [disabled]="loading || !reportLines.length">
+      <button type="button" class="btn btn-outline-success"
+              (click)="exportExcel()" [disabled]="loading || !report">
         <i class="bi bi-file-earmark-excel"></i> Export Excel
+      </button>
+
+      <button type="button" class="btn btn-primary"
+              (click)="printReport()" [disabled]="loading || !report">
+        <i class="bi bi-printer"></i> Print / PDF
       </button>
     </div>
   </div>
 
+  <!-- REPORT FILTERS -->
   <section class="filter-card">
-    <div class="filter-heading">
-      <div>
-        <h5>Report Filters</h5>
-        <p>Choose the reporting period and organization.</p>
-      </div>
-
-      <button type="button" class="btn btn-primary"
-              (click)="loadReport()" [disabled]="loading">
-        <i class="bi bi-arrow-clockwise"></i>
-        {{ loading ? 'Loading...' : 'Generate Report' }}
-      </button>
+    <div class="section-heading">
+      <h5><i class="bi bi-funnel"></i> Report Filters</h5>
     </div>
 
     <div class="filter-grid">
@@ -39,8 +35,8 @@
         <select id="reportType" class="form-select"
                 [(ngModel)]="reportType"
                 (ngModelChange)="onReportTypeChange()">
-          <option value="MONTHLY">Monthly</option>
-          <option value="YEARLY">Yearly</option>
+          <option value="MONTHLY">Monthly Report</option>
+          <option value="YEARLY">Yearly Report</option>
         </select>
       </div>
 
@@ -56,8 +52,8 @@
       </div>
 
       <div class="filter-field" *ngIf="reportType === 'MONTHLY'">
-        <label for="month">Month</label>
-        <select id="month" class="form-select"
+        <label for="selectedMonth">Month</label>
+        <select id="selectedMonth" class="form-select"
                 [(ngModel)]="selectedMonth"
                 (ngModelChange)="onMonthChange()">
           <option *ngFor="let month of months" [ngValue]="month.value">
@@ -67,164 +63,585 @@
       </div>
 
       <div class="filter-field">
-        <label for="cmrc">CMRC</label>
-        <select id="cmrc" class="form-select"
+        <label for="selectedCmrc">CMRC</label>
+        <select id="selectedCmrc" class="form-select"
                 [(ngModel)]="selectedCmrcId"
                 (ngModelChange)="onCmrcChange()">
-          <option value="ALL">All authorized CMRCs</option>
-          <option *ngFor="let cmrc of cmrcOptions" [value]="cmrc.id">
+          <option value="ALL">All CMRCs</option>
+          <option *ngFor="let cmrc of cmrcOptions"
+                  [ngValue]="cmrc.id">
             {{ cmrc.name }}
           </option>
         </select>
       </div>
+
+      <div class="filter-field filter-button-field">
+        <label>&nbsp;</label>
+        <button type="button" class="btn btn-primary w-100"
+                (click)="loadReport()" [disabled]="loading">
+          <span *ngIf="loading"
+                class="spinner-border spinner-border-sm me-1"></span>
+          <i *ngIf="!loading" class="bi bi-arrow-clockwise"></i>
+          {{ loading ? 'Loading...' : 'Generate Report' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="report-period" *ngIf="report">
+      <span>
+        <i class="bi bi-calendar3"></i>
+        <strong>Period:</strong> {{ report.periodLabel }}
+      </span>
+      <span *ngIf="report.generatedAt">
+        <i class="bi bi-clock"></i>
+        <strong>Generated:</strong> {{ report.generatedAt | date:'dd-MM-yyyy HH:mm' }}
+      </span>
     </div>
   </section>
 
+  <!-- ERROR MESSAGE -->
   <div class="alert alert-danger" *ngIf="errorMessage">
-    <i class="bi bi-exclamation-triangle"></i>
+    <i class="bi bi-exclamation-triangle-fill"></i>
     {{ errorMessage }}
   </div>
 
-  <div class="loading-panel" *ngIf="loading">
-    <div class="spinner-border text-primary" role="status"></div>
-    <p>Preparing audit report...</p>
+  <!-- LOADING -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner-border text-primary"></div>
+    <p>Generating financial audit report...</p>
   </div>
 
-  <ng-container *ngIf="!loading && report as data">
+  <ng-container *ngIf="report && !loading">
 
-    <section class="report-meta">
-      <div>
-        <span class="meta-label">Reporting Period</span>
-        <strong>{{ data.periodLabel }}</strong>
+    <!-- SUMMARY CARDS -->
+    <div class="summary-grid">
+      <div class="summary-card opening-card">
+        <div class="summary-icon">
+          <i class="bi bi-wallet2"></i>
+        </div>
+        <div class="summary-content">
+          <span>Opening Balance</span>
+          <h3>{{ formatCurrency(totalOpening) }}</h3>
+        </div>
       </div>
 
-      <div>
-        <span class="meta-label">Report Generated</span>
-        <strong>{{ data.generatedAt | date:'dd MMM yyyy, hh:mm a' }}</strong>
+      <div class="summary-card receipt-card">
+        <div class="summary-icon">
+          <i class="bi bi-arrow-down-circle"></i>
+        </div>
+        <div class="summary-content">
+          <span>Total Receipts</span>
+          <h3>{{ formatCurrency(totalReceipts) }}</h3>
+        </div>
       </div>
 
-      <div>
-        <span class="meta-label">Organizations</span>
-        <strong>{{ reportLines.length }} VO / ALF records</strong>
+      <div class="summary-card payment-card">
+        <div class="summary-icon">
+          <i class="bi bi-arrow-up-circle"></i>
+        </div>
+        <div class="summary-content">
+          <span>Total Payments</span>
+          <h3>{{ formatCurrency(totalPayments) }}</h3>
+        </div>
       </div>
 
-      <div>
-        <span class="meta-label">Reconciliation</span>
-        <span class="status-pill"
-              [class.status-ok]="data.isReconciled"
-              [class.status-warning]="!data.isReconciled">
-          {{ data.isReconciled ? 'Reconciled' : 'Review Required' }}
-        </span>
+      <div class="summary-card closing-card">
+        <div class="summary-icon">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+        <div class="summary-content">
+          <span>Closing Balance</span>
+          <h3>{{ formatCurrency(totalClosing) }}</h3>
+        </div>
       </div>
-    </section>
 
-    <div class="alert alert-warning" *ngIf="data.message">
-      {{ data.message }}
+      <div class="summary-card disbursement-card">
+        <div class="summary-icon">
+          <i class="bi bi-bank"></i>
+        </div>
+        <div class="summary-content">
+          <span>Loan Disbursement</span>
+          <h3>{{ formatCurrency(totalDisbursement) }}</h3>
+        </div>
+      </div>
+
+      <div class="summary-card recovery-card">
+        <div class="summary-icon">
+          <i class="bi bi-arrow-return-left"></i>
+        </div>
+        <div class="summary-content">
+          <span>Principal Recovered</span>
+          <h3>{{ formatCurrency(totalPrincipalRecovered) }}</h3>
+        </div>
+      </div>
+
+      <div class="summary-card interest-card">
+        <div class="summary-icon">
+          <i class="bi bi-percent"></i>
+        </div>
+        <div class="summary-content">
+          <span>Interest Received</span>
+          <h3>{{ formatCurrency(totalInterest) }}</h3>
+        </div>
+      </div>
+
+      <div class="summary-card penalty-card">
+        <div class="summary-icon">
+          <i class="bi bi-exclamation-circle"></i>
+        </div>
+        <div class="summary-content">
+          <span>Penalty Received</span>
+          <h3>{{ formatCurrency(totalPenalty) }}</h3>
+        </div>
+      </div>
     </div>
 
-    <!-- Financial Summary -->
-    <section class="summary-grid">
-      <article class="summary-card opening">
-        <span>Opening Balance</span>
-        <strong>{{ formatCurrency(totalOpening) }}</strong>
-        <small>Balance at period start</small>
-      </article>
-
-      <article class="summary-card receipts">
-        <span>Total Receipts</span>
-        <strong>{{ formatCurrency(totalReceipts) }}</strong>
-        <small>Approved and posted receipts</small>
-      </article>
-
-      <article class="summary-card payments">
-        <span>Total Payments</span>
-        <strong>{{ formatCurrency(totalPayments) }}</strong>
-        <small>Approved and posted payments</small>
-      </article>
-
-      <article class="summary-card closing">
-        <span>Closing Balance</span>
-        <strong>{{ formatCurrency(totalClosing) }}</strong>
-        <small>Opening + receipts − payments</small>
-      </article>
-    </section>
-
-    <section class="summary-grid secondary-grid">
-      <article class="summary-card">
-        <span>Loan Disbursement</span>
-        <strong>{{ formatCurrency(totalDisbursement) }}</strong>
-      </article>
-
-      <article class="summary-card">
-        <span>Principal Recovered</span>
-        <strong>{{ formatCurrency(totalPrincipalRecovered) }}</strong>
-      </article>
-
-      <article class="summary-card">
-        <span>Interest Received</span>
-        <strong>{{ formatCurrency(totalInterest) }}</strong>
-      </article>
-
-      <article class="summary-card">
-        <span>Penalty Received</span>
-        <strong>{{ formatCurrency(totalPenalty) }}</strong>
-      </article>
-    </section>
-
-    <!-- Financial Statement -->
-    <section class="table-card">
-      <div class="table-heading">
-        <div>
-          <h5>CMRC / VO-ALF Financial Statement</h5>
-          <p>Opening balance, posted movements and closing balance for the selected period.</p>
+    <!-- AUDIT STATUS -->
+    <section class="audit-status-card">
+      <div class="audit-status-info">
+        <div class="status-icon">
+          <i class="bi bi-shield-check"></i>
         </div>
-        <span class="record-count">{{ reportLines.length }} records</span>
+        <div>
+          <h5>Audit Verification</h5>
+          <p>{{ report.message || 'Review the financial figures and transaction details below.' }}</p>
+        </div>
       </div>
 
-      <div class="table-responsive">
+      <span class="status-badge"
+            [ngClass]="report.isReconciled ? 'status-success' : 'status-warning'">
+        <i class="bi"
+           [ngClass]="report.isReconciled ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'"></i>
+        {{ report.isReconciled ? 'Reconciled' : 'Review Required' }}
+      </span>
+    </section>
+
+    <!-- GLOBAL SEARCH -->
+    <section class="search-card">
+      <div class="search-heading">
+        <div>
+          <h5><i class="bi bi-search"></i> Search Audit Records</h5>
+          <p>Search by CMRC, village, VO/ALF, account number or transaction details.</p>
+        </div>
+        <span class="record-count">
+          {{ reportLines.length }} VO/ALF record(s)
+        </span>
+      </div>
+
+      <div class="global-search">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control"
+               [(ngModel)]="searchTerm"
+               placeholder="Search CMRC, village, VO/ALF, account, receipt, payment...">
+        <button type="button" class="clear-search"
+                *ngIf="searchTerm"
+                (click)="searchTerm = ''"
+                aria-label="Clear search">
+          <i class="bi bi-x-circle"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- MAIN FINANCIAL AUDIT TABLE -->
+    <section class="audit-table-section">
+      <div class="section-heading table-section-heading">
+        <div>
+          <h5><i class="bi bi-diagram-3"></i> Financial Audit Hierarchy</h5>
+          <p>
+            Expand a VO/ALF to view its receipt, payment, loan and recovery details.
+          </p>
+        </div>
+      </div>
+
+      <div class="table-responsive audit-table-responsive">
         <table class="table audit-table">
           <thead>
             <tr>
-              <th>Sr.</th>
+              <th class="expand-column">Details</th>
               <th>CMRC</th>
               <th>Village</th>
               <th>VO / ALF</th>
               <th>Account No.</th>
-              <th class="text-end">Opening</th>
+              <th class="text-end">Opening Balance</th>
               <th class="text-end">Receipts</th>
               <th class="text-end">Payments</th>
-              <th class="text-end">Closing</th>
-              <th>Audit Status</th>
+              <th class="text-end">Closing Balance</th>
+              <th class="text-end">Loan Disbursed</th>
+              <th class="text-end">Principal Recovered</th>
+              <th class="text-end">Interest</th>
+              <th class="text-end">Penalty</th>
             </tr>
           </thead>
 
           <tbody>
-            <tr *ngFor="let line of reportLines; let i = index">
-              <td>{{ i + 1 }}</td>
-              <td>{{ line.cmrcName }}</td>
-              <td>{{ line.villageName }}</td>
-              <td class="organization-name">{{ line.voAlfName }}</td>
-              <td>{{ line.accountNo || '—' }}</td>
-              <td class="text-end">{{ formatCurrency(line.openingBalance) }}</td>
-              <td class="text-end amount-positive">{{ formatCurrency(line.receipts) }}</td>
-              <td class="text-end amount-negative">{{ formatCurrency(line.payments) }}</td>
-              <td class="text-end closing-amount">{{ formatCurrency(line.closingBalance) }}</td>
-              <td>
-                <span class="status-pill"
-                      [class.status-ok]="!(line.exceptions?.length)"
-                      [class.status-warning]="!!line.exceptions?.length">
-                  {{ line.exceptions?.length ? 'Exception' : 'No Exception' }}
-                </span>
-              </td>
-            </tr>
+            <ng-container *ngFor="let line of reportLines; let i = index">
 
+              <!-- VO/ALF SUMMARY ROW -->
+              <tr class="voalf-summary-row">
+                <td>
+                  <details class="hierarchy-details">
+                    <summary title="Expand VO/ALF details">
+                      <i class="bi bi-plus-circle"></i>
+                    </summary>
+
+                    <!-- EXPANDED VO/ALF DETAILS -->
+                    <div class="inline-detail-panel">
+
+                      <div class="inline-detail-header">
+                        <div>
+                          <h6>{{ line.voAlfName }}</h6>
+                          <small>
+                            {{ line.villageName }} |
+                            Account: {{ line.accountNo || 'N/A' }}
+                          </small>
+                        </div>
+                        <span class="detail-label">Financial Details</span>
+                      </div>
+
+                      <!-- RECEIPT CATEGORIES -->
+                      <div class="category-block receipt-category-block">
+                        <h6>
+                          <i class="bi bi-arrow-down-circle"></i>
+                          Receipt Details
+                        </h6>
+
+                        <div class="table-responsive">
+                          <table class="table table-sm category-table">
+                            <thead>
+                              <tr>
+                                <th>Receipt Category</th>
+                                <th class="text-end">Amount</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr *ngFor="let category of receiptCategories">
+                                <td>{{ category.label }}</td>
+                                <td class="text-end">
+                                   {{ formatCurrency(categoryAmount(line, category.field)) }}
+                                </td>
+                              </tr>
+                              <tr class="category-total-row">
+                                <th>Total Receipts</th>
+                                <th class="text-end">
+                                  {{ formatCurrency(line.receipts) }}
+                                </th>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      <!-- PAYMENT CATEGORIES -->
+                      <div class="category-block payment-category-block">
+                        <h6>
+                          <i class="bi bi-arrow-up-circle"></i>
+                          Payment Details
+                        </h6>
+
+                        <div class="table-responsive">
+                          <table class="table table-sm category-table">
+                            <thead>
+                              <tr>
+                                <th>Payment Category</th>
+                                <th class="text-end">Amount</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr *ngFor="let category of paymentCategories">
+                                <td>{{ category.label }}</td>
+                                <td class="text-end">
+                                   {{ formatCurrency(categoryAmount(line, category.field)) }}
+                                </td>
+                              </tr>
+                              <tr class="category-total-row">
+                                <th>Total Payments</th>
+                                <th class="text-end">
+                                  {{ formatCurrency(line.payments) }}
+                                </th>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      <!-- BALANCE VERIFICATION -->
+                      <div class="balance-verification">
+                        <h6>
+                          <i class="bi bi-calculator"></i>
+                          Balance Verification
+                        </h6>
+
+                        <div class="verification-grid">
+                          <div>
+                            <span>Opening Balance</span>
+                            <strong>{{ formatCurrency(line.openingBalance) }}</strong>
+                          </div>
+                          <div>
+                            <span>Add: Receipts</span>
+                            <strong class="text-success">
+                              + {{ formatCurrency(line.receipts) }}
+                            </strong>
+                          </div>
+                          <div>
+                            <span>Less: Payments</span>
+                            <strong class="text-danger">
+                              − {{ formatCurrency(line.payments) }}
+                            </strong>
+                          </div>
+                          <div class="verification-result">
+                            <span>Closing Balance</span>
+                            <strong>{{ formatCurrency(line.closingBalance) }}</strong>
+                          </div>
+                        </div>
+
+                        <p class="formula-note">
+                          Expected closing balance = Opening balance + Receipts − Payments.
+                          Compare this calculation with the reported closing balance.
+                        </p>
+                      </div>
+
+                      <!-- LOAN RECOVERY SUMMARY -->
+                      <div class="category-block recovery-detail-block">
+                        <h6>
+                          <i class="bi bi-graph-up-arrow"></i>
+                          Loan Recovery & Interest Details
+                        </h6>
+
+                        <div class="recovery-metrics">
+                          <div>
+                            <span>Loan Disbursement</span>
+                            <strong>{{ formatCurrency(line.loanDisbursement) }}</strong>
+                          </div>
+                          <div>
+                            <span>Principal Recovered</span>
+                            <strong>{{ formatCurrency(line.principalRecovered) }}</strong>
+                          </div>
+                          <div>
+                            <span>Interest Received</span>
+                            <strong>{{ formatCurrency(line.interestReceived) }}</strong>
+                          </div>
+                          <div>
+                            <span>Penalty Received</span>
+                            <strong>{{ formatCurrency(line.penaltyReceived) }}</strong>
+                          </div>
+                          <div>
+                            <span>Current VO/ALF Balance</span>
+                            <strong>{{ formatCurrency(line.currentVoAlfBalance) }}</strong>
+                          </div>
+                          <div>
+                            <span>Pending Approvals</span>
+                            <strong>{{ line.pendingApprovals || 0 }}</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- GROUP / WOMAN / LOAN HIERARCHY -->
+                      <div class="category-block hierarchy-detail-block">
+                        <h6>
+                          <i class="bi bi-people"></i>
+                          Groups, Women & Loan Details
+                        </h6>
+
+                        <div *ngIf="line.groups && line.groups.length; else noGroups"
+                             class="nested-hierarchy">
+
+                          <details class="group-details"
+                                   *ngFor="let group of line.groups">
+                            <summary>
+                              <span class="group-summary-name">
+                                <i class="bi bi-people-fill"></i>
+                                {{ group.groupName }}
+                              </span>
+                              <span class="group-summary-amount">
+                                Disbursed:
+                                {{ formatCurrency(group.totalLoanDisbursement) }}
+                              </span>
+                            </summary>
+
+                            <div class="nested-content">
+                              <div class="group-summary-metrics">
+                                <span>
+                                  Principal:
+                                  <strong>{{ formatCurrency(group.totalPrincipalRecovered) }}</strong>
+                                </span>
+                                <span>
+                                  Interest:
+                                  <strong>{{ formatCurrency(group.totalInterestReceived) }}</strong>
+                                </span>
+                                <span>
+                                  Penalty:
+                                  <strong>{{ formatCurrency(group.totalPenaltyReceived) }}</strong>
+                                </span>
+                                <span>
+                                  Outstanding:
+                                  <strong>{{ formatCurrency(group.totalOutstanding) }}</strong>
+                                </span>
+                              </div>
+
+                              <div class="table-responsive">
+                                <table class="table table-sm woman-table">
+                                  <thead>
+                                    <tr>
+                                      <th>Woman</th>
+                                      <th>Husband</th>
+                                      <th>Mobile</th>
+                                      <th>Status</th>
+                                      <th class="text-end">Loan Amount</th>
+                                      <th class="text-end">Principal Recovered</th>
+                                      <th class="text-end">Interest Paid</th>
+                                      <th class="text-end">Penalty</th>
+                                      <th class="text-end">Outstanding</th>
+                                      <th>Details</th>
+                                    </tr>
+                                  </thead>
+
+                                  <tbody>
+                                    <tr *ngFor="let woman of group.women">
+                                      <td>{{ woman.womanName }}</td>
+                                      <td>{{ woman.husbandName || '—' }}</td>
+                                      <td>{{ woman.mobileNo || '—' }}</td>
+                                      <td>
+                                        <span class="status-pill"
+                                              [ngClass]="woman.status === 'ACTIVE' ? 'status-active' : 'status-inactive'">
+                                          {{ woman.status || 'N/A' }}
+                                        </span>
+                                      </td>
+                                      <td class="text-end">
+                                        {{ formatCurrency(woman.totalLoanAmount) }}
+                                      </td>
+                                      <td class="text-end">
+                                        {{ formatCurrency(woman.totalPrincipalRecovered) }}
+                                      </td>
+                                      <td class="text-end">
+                                        {{ formatCurrency(woman.totalInterestPaid) }}
+                                      </td>
+                                      <td class="text-end">
+                                        {{ formatCurrency(woman.totalPenaltyPaid) }}
+                                      </td>
+                                      <td class="text-end">
+                                        {{ formatCurrency(woman.totalOutstanding) }}
+                                      </td>
+                                      <td>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                (click)="openWomanDetails(woman)"
+                                                title="View woman and loan details">
+                                          <i class="bi bi-eye"></i> View
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          </details>
+                        </div>
+
+                        <ng-template #noGroups>
+                          <div class="empty-inline-state">
+                            <i class="bi bi-info-circle"></i>
+                            No group or woman-level loan details are available for this record.
+                          </div>
+                        </ng-template>
+                      </div>
+
+                      <!-- TRANSACTION DETAILS -->
+                      <div class="category-block transaction-detail-block">
+                        <h6>
+                          <i class="bi bi-list-ul"></i>
+                          Receipt & Payment Transaction History
+                        </h6>
+
+                        <div *ngIf="line.transactions && line.transactions.length; else noTransactionsForLine"
+                             class="table-responsive">
+                          <table class="table table-sm transaction-table">
+                            <thead>
+                              <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Category</th>
+                                <th>Reference</th>
+                                <th>Description</th>
+                                <th>Approval</th>
+                                <th class="text-end">Amount</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr *ngFor="let transaction of line.transactions">
+                                <td>
+                                  {{ transaction.transactionDate ? (transaction.transactionDate | date:'dd-MM-yyyy') : '—' }}
+                                </td>
+                                <td>
+                                  <span class="transaction-type"
+                                        [ngClass]="transaction.transactionType === 'RECEIPT' ? 'type-receipt' : 'type-payment'">
+                                    {{ transaction.transactionType || '—' }}
+                                  </span>
+                                </td>
+                                <td>{{ transaction.category || '—' }}</td>
+                                <td>
+                                  {{ transaction.referenceType || '—' }}
+                                  <span *ngIf="transaction.referenceId">
+                                    #{{ transaction.referenceId }}
+                                  </span>
+                                </td>
+                                <td>{{ transaction.remark || '—' }}</td>
+                                <td>
+                                  <span class="approval-pill">
+                                    {{ transaction.approvalStatus || '—' }}
+                                  </span>
+                                </td>
+                                <td class="text-end">
+                                  {{ formatCurrency(transaction.amount) }}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <ng-template #noTransactionsForLine>
+                          <div class="empty-inline-state">
+                            No transaction records available for this VO/ALF.
+                          </div>
+                        </ng-template>
+                      </div>
+
+                    </div>
+                  </details>
+                </td>
+
+                <td>{{ line.cmrcName || '—' }}</td>
+                <td>{{ line.villageName || '—' }}</td>
+                <td class="voalf-name-cell">{{ line.voAlfName || '—' }}</td>
+                <td>{{ line.accountNo || '—' }}</td>
+                <td class="text-end">{{ formatCurrency(line.openingBalance) }}</td>
+                <td class="text-end amount-receipt">
+                  {{ formatCurrency(line.receipts) }}
+                </td>
+                <td class="text-end amount-payment">
+                  {{ formatCurrency(line.payments) }}
+                </td>
+                <td class="text-end closing-balance">
+                  {{ formatCurrency(line.closingBalance) }}
+                </td>
+                <td class="text-end">{{ formatCurrency(line.loanDisbursement) }}</td>
+                <td class="text-end">{{ formatCurrency(line.principalRecovered) }}</td>
+                <td class="text-end">{{ formatCurrency(line.interestReceived) }}</td>
+                <td class="text-end">{{ formatCurrency(line.penaltyReceived) }}</td>
+              </tr>
+
+            </ng-container>
+
+            <!-- EMPTY SEARCH / REPORT STATE -->
             <tr *ngIf="!reportLines.length">
-              <td colspan="10" class="empty-state">
-                No records found for the selected filters.
+              <td colspan="13" class="empty-table-state">
+                <i class="bi bi-search"></i>
+                <p>No matching audit records found.</p>
+                <span>Change your search text or report filters and try again.</span>
               </td>
             </tr>
           </tbody>
 
+          <!-- TOTAL ROW -->
           <tfoot *ngIf="reportLines.length">
             <tr>
               <th colspan="5">TOTAL</th>
@@ -232,400 +649,360 @@
               <th class="text-end">{{ formatCurrency(totalReceipts) }}</th>
               <th class="text-end">{{ formatCurrency(totalPayments) }}</th>
               <th class="text-end">{{ formatCurrency(totalClosing) }}</th>
-              <th></th>
+              <th class="text-end">{{ formatCurrency(totalDisbursement) }}</th>
+              <th class="text-end">{{ formatCurrency(totalPrincipalRecovered) }}</th>
+              <th class="text-end">{{ formatCurrency(totalInterest) }}</th>
+              <th class="text-end">{{ formatCurrency(totalPenalty) }}</th>
             </tr>
           </tfoot>
         </table>
       </div>
     </section>
 
-    <!-- Recovery Summary -->
-    <section class="table-card">
-      <div class="table-heading">
+    <!-- RECOVERY SUMMARY -->
+    <section class="recovery-summary-section">
+      <div class="section-heading">
         <div>
-          <h5>Loan Recovery &amp; Interest Details</h5>
-          <p>Recovery categories are shown separately to avoid double counting.</p>
+          <h5><i class="bi bi-bar-chart-line"></i> Loan Recovery Summary</h5>
+          <p>Summary of disbursement, principal recovery, interest and penalties.</p>
         </div>
       </div>
 
       <div class="table-responsive">
-        <table class="table audit-table">
+        <table class="table recovery-summary-table">
           <thead>
             <tr>
-              <th>CMRC</th>
-              <th>Village</th>
-              <th>VO / ALF</th>
-              <th class="text-end">Loan Disbursement</th>
-              <th class="text-end">Principal Recovered</th>
-              <th class="text-end">Interest Received</th>
-              <th class="text-end">Penalty Received</th>
+              <th>Financial Particulars</th>
+              <th class="text-end">Amount</th>
             </tr>
           </thead>
-
           <tbody>
-            <tr *ngFor="let line of reportLines">
-              <td>{{ line.cmrcName }}</td>
-              <td>{{ line.villageName }}</td>
-              <td>{{ line.voAlfName }}</td>
-              <td class="text-end">{{ formatCurrency(line.loanDisbursement) }}</td>
-              <td class="text-end">{{ formatCurrency(line.principalRecovered) }}</td>
-              <td class="text-end">{{ formatCurrency(line.interestReceived) }}</td>
-              <td class="text-end">{{ formatCurrency(line.penaltyReceived) }}</td>
+            <tr>
+              <td>Total Loan Disbursement</td>
+              <td class="text-end">{{ formatCurrency(totalDisbursement) }}</td>
             </tr>
-
-            <tr *ngIf="!reportLines.length">
-              <td colspan="7" class="empty-state">No records available.</td>
+            <tr>
+              <td>Total Principal Recovered</td>
+              <td class="text-end">{{ formatCurrency(totalPrincipalRecovered) }}</td>
+            </tr>
+            <tr>
+              <td>Total Interest Received</td>
+              <td class="text-end">{{ formatCurrency(totalInterest) }}</td>
+            </tr>
+            <tr>
+              <td>Total Penalty Received</td>
+              <td class="text-end">{{ formatCurrency(totalPenalty) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- Detailed hierarchy -->
-    <section class="table-card hierarchy-card">
-      <div class="table-heading">
+    <!-- AUDIT EXCEPTIONS -->
+    <section class="exceptions-section"
+             *ngIf="report.exceptions && report.exceptions.length">
+      <div class="section-heading">
         <div>
-          <h5>Detailed Audit Hierarchy</h5>
-          <p>Expand each group to inspect women, loans and EMI schedules.</p>
+          <h5><i class="bi bi-exclamation-triangle"></i> Audit Exceptions</h5>
+          <p>Items returned by the backend audit verification.</p>
+        </div>
+        <span class="exception-count">
+          {{ report.exceptions.length }} exception(s)
+        </span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table exception-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Exception Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let exception of report.exceptions; let i = index">
+              <td>{{ i + 1 }}</td>
+              <td>{{ exception }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PENDING APPROVALS -->
+    
+<section class="pending-approvals-section"
+         *ngIf="report.pendingApprovals > 0">
+
+  <div class="section-heading">
+    <div>
+      <h5>
+        <i class="bi bi-hourglass-split"></i>
+        Pending Approvals
+      </h5>
+      <p>Transactions awaiting approval.</p>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table pending-table">
+      <thead>
+        <tr>
+          <th>Pending Approvals</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{{ report.pendingApprovals }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</section>
+
+
+    <!-- AUDIT FOOTER -->
+    <div class="audit-footer">
+      <div>
+        <i class="bi bi-shield-lock"></i>
+        Financial Audit Report
+      </div>
+      <p>
+        Verify receipts, payments, balances and loan recovery against the underlying
+        transaction records before final approval.
+      </p>
+    </div>
+
+  </ng-container>
+</div>
+
+<!-- WOMAN DETAILS POPUP -->
+<div class="woman-modal-backdrop"
+     *ngIf="selectedWoman"
+     (click)="closeWomanDetails()">
+
+  <div class="woman-modal"
+       role="dialog"
+       aria-modal="true"
+       aria-label="Woman loan details"
+       (click)="$event.stopPropagation()">
+
+    <div class="woman-modal-header">
+      <div>
+        <h5><i class="bi bi-person-vcard"></i> Woman Details</h5>
+        <p>Loan and repayment summary</p>
+      </div>
+
+      <button type="button" class="modal-close-btn"
+              (click)="closeWomanDetails()"
+              aria-label="Close">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <div class="woman-modal-body">
+
+      <div class="woman-profile-card">
+        <div class="woman-avatar">
+          <i class="bi bi-person-fill"></i>
+        </div>
+        <div>
+          <h4>{{ selectedWoman.womanName }}</h4>
+          <p>{{ selectedWoman.husbandName || 'Husband name not available' }}</p>
+          <span class="status-pill"
+                [ngClass]="selectedWoman.status === 'ACTIVE' ? 'status-active' : 'status-inactive'">
+            {{ selectedWoman.status || 'N/A' }}
+          </span>
         </div>
       </div>
 
-      <div *ngIf="reportLines.length; else noHierarchy" class="hierarchy-list">
+      <div class="woman-information-grid">
+        <div class="information-item">
+          <span>Woman ID</span>
+          <strong>{{ selectedWoman.womanId }}</strong>
+        </div>
+        <div class="information-item">
+          <span>Mobile Number</span>
+          <strong>{{ selectedWoman.mobileNo || '—' }}</strong>
+        </div>
+        <div class="information-item">
+          <span>Total Loan Amount</span>
+          <strong>{{ formatCurrency(selectedWoman.totalLoanAmount) }}</strong>
+        </div>
+        <div class="information-item">
+          <span>Principal Recovered</span>
+          <strong>{{ formatCurrency(selectedWoman.totalPrincipalRecovered) }}</strong>
+        </div>
+        <div class="information-item">
+          <span>Interest Paid</span>
+          <strong>{{ formatCurrency(selectedWoman.totalInterestPaid) }}</strong>
+        </div>
+        <div class="information-item">
+          <span>Penalty Paid</span>
+          <strong>{{ formatCurrency(selectedWoman.totalPenaltyPaid) }}</strong>
+        </div>
+        <div class="information-item outstanding-information">
+          <span>Outstanding Amount</span>
+          <strong>{{ formatCurrency(selectedWoman.totalOutstanding) }}</strong>
+        </div>
+      </div>
 
-        <ng-container *ngFor="let line of reportLines">
+      <!-- WOMAN LOANS -->
+      <div class="woman-loans-section">
+        <h6><i class="bi bi-cash-coin"></i> Loan Details</h6>
 
-          <div class="hierarchy-organization">
-            <div>
-              <strong>{{ line.voAlfName }}</strong>
-              <div class="sub-text">
-                {{ line.cmrcName }} · {{ line.villageName }}
-              </div>
-            </div>
+        <div *ngIf="selectedWoman.loans && selectedWoman.loans.length; else noWomanLoans"
+             class="woman-loan-list">
 
-            <div class="hierarchy-finance">
-              <span>Disbursed</span>
-              <strong>{{ formatCurrency(line.loanDisbursement) }}</strong>
-            </div>
+          <details class="woman-loan-card"
+                   *ngFor="let loan of selectedWoman.loans">
 
-            <div class="hierarchy-finance">
-              <span>Principal Recovered</span>
-              <strong>{{ formatCurrency(line.principalRecovered) }}</strong>
-            </div>
-          </div>
-
-          <div *ngIf="!line.groups?.length" class="empty-state">
-            No group or loan details returned for this VO / ALF.
-          </div>
-
-          <details class="group-details"
-                   *ngFor="let group of line.groups">
             <summary>
-              <span>
-                <i class="bi bi-people"></i>
-                <strong>{{ group.groupName || 'Unnamed Group' }}</strong>
-                <small>{{ group.villageName || line.villageName }}</small>
-              </span>
-
-              <span class="summary-amount">
-                Outstanding:
-                {{ formatCurrency(group.totalOutstanding) }}
-              </span>
+              <div>
+                <strong>Loan #{{ loan.loanId }}</strong>
+                <span>{{ loan.loanGivenDate ? (loan.loanGivenDate | date:'dd-MM-yyyy') : 'Date unavailable' }}</span>
+              </div>
+              <div class="loan-summary-amount">
+                {{ formatCurrency(loan.disbursedAmount) }}
+              </div>
             </summary>
 
-            <div class="hierarchy-content">
-
-              <div class="group-summary-grid">
+            <div class="loan-detail-content">
+              <div class="loan-detail-grid">
                 <div>
-                  <span>Loan Disbursement</span>
-                  <strong>{{ formatCurrency(group.totalLoanDisbursement) }}</strong>
+                  <span>Purpose</span>
+                  <strong>{{ loan.loanPurpose || '—' }}</strong>
+                </div>
+                <div>
+                  <span>Loan Status</span>
+                  <strong>{{ loan.loanStatus || '—' }}</strong>
+                </div>
+                <div>
+                  <span>Sanctioned Amount</span>
+                  <strong>{{ formatCurrency(loan.sanctionedAmount) }}</strong>
+                </div>
+                <div>
+                  <span>Processing Fee</span>
+                  <strong>{{ formatCurrency(loan.processingFee) }}</strong>
+                </div>
+                <div>
+                  <span>Disbursed Amount</span>
+                  <strong>{{ formatCurrency(loan.disbursedAmount) }}</strong>
+                </div>
+                <div>
+                  <span>Interest Rate</span>
+                  <strong>{{ loan.interestRate }}%</strong>
+                </div>
+                <div>
+                  <span>Interest Type</span>
+                  <strong>{{ loan.interestType || '—' }}</strong>
+                </div>
+                <div>
+                  <span>Repayment Period</span>
+                  <strong>{{ loan.repaymentPeriodMonths }} months</strong>
+                </div>
+                <div>
+                  <span>Scheduled Amount</span>
+                  <strong>{{ formatCurrency(loan.scheduledAmount) }}</strong>
+                </div>
+                <div>
+                  <span>Total Paid</span>
+                  <strong>{{ formatCurrency(loan.totalPaid) }}</strong>
                 </div>
                 <div>
                   <span>Principal Recovered</span>
-                  <strong>{{ formatCurrency(group.totalPrincipalRecovered) }}</strong>
+                  <strong>{{ formatCurrency(loan.principalRecovered) }}</strong>
                 </div>
                 <div>
-                  <span>Interest</span>
-                  <strong>{{ formatCurrency(group.totalInterestReceived) }}</strong>
+                  <span>Interest Received</span>
+                  <strong>{{ formatCurrency(loan.interestReceived) }}</strong>
                 </div>
                 <div>
-                  <span>Penalty</span>
-                  <strong>{{ formatCurrency(group.totalPenaltyReceived) }}</strong>
+                  <span>Penalty Received</span>
+                  <strong>{{ formatCurrency(loan.penaltyReceived) }}</strong>
+                </div>
+                <div>
+                  <span>Outstanding</span>
+                  <strong>{{ formatCurrency(loan.outstandingAmount) }}</strong>
                 </div>
               </div>
 
-              <div *ngIf="!group.women?.length" class="empty-state">
-                No women or loans found in this group.
+              <!-- EMI / REPAYMENT SCHEDULE -->
+              <div class="emi-details-section">
+                <h6><i class="bi bi-calendar2-check"></i> EMI & Repayment Details</h6>
+
+                <div *ngIf="loan.installments && loan.installments.length; else noInstallments"
+                     class="table-responsive">
+                  <table class="table table-sm emi-table">
+                    <thead>
+                      <tr>
+                        <th>EMI No.</th>
+                        <th>Due Date</th>
+                        <th>Payment Date</th>
+                        <th class="text-end">Scheduled EMI</th>
+                        <th class="text-end">Paid Amount</th>
+                        <th class="text-end">Remaining</th>
+                        <th class="text-end">Principal</th>
+                        <th class="text-end">Interest</th>
+                        <th class="text-end">Penalty</th>
+                        <th>Status</th>
+                        <th>Regular EMI</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let emi of loan.installments">
+                        <td>{{ emi.installmentNo }}</td>
+                        <td>
+                          {{ emi.installmentDate ? (emi.installmentDate | date:'dd-MM-yyyy') : '—' }}
+                        </td>
+                        <td>
+                          {{ emi.repaymentDate ? (emi.repaymentDate | date:'dd-MM-yyyy') : '—' }}
+                        </td>
+                        <td class="text-end">{{ formatCurrency(emi.scheduledAmount) }}</td>
+                        <td class="text-end">{{ formatCurrency(emi.paidAmount) }}</td>
+                        <td class="text-end">{{ formatCurrency(emi.remainingAmount) }}</td>
+                        <td class="text-end">{{ formatCurrency(emi.principalAmount) }}</td>
+                        <td class="text-end">{{ formatCurrency(emi.interestAmount) }}</td>
+                        <td class="text-end">{{ formatCurrency(emi.penaltyAmount) }}</td>
+                        <td>
+                          <span class="status-pill"
+                                [ngClass]="emi.paymentStatus === 'PAID' ? 'status-active' : 'status-inactive'">
+                            {{ emi.paymentStatus || 'PENDING' }}
+                          </span>
+                        </td>
+                        <td>{{ emi.regularRepayment ? 'Yes' : 'No' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <ng-template #noInstallments>
+                  <div class="empty-inline-state">
+                    No EMI schedule details are available for this loan.
+                  </div>
+                </ng-template>
               </div>
 
-              <details class="woman-details"
-                       *ngFor="let woman of group.women">
-                <summary>
-                  <span>
-                    <i class="bi bi-person"></i>
-                    <strong>{{ woman.womanName || 'Unnamed Woman' }}</strong>
-                    <small>ID: {{ woman.womanId || '—' }}</small>
-                  </span>
-
-                  <span class="summary-amount">
-                    {{ formatCurrency(woman.totalOutstanding) }} outstanding
-                  </span>
-                </summary>
-
-                <div class="woman-information">
-                  <span>Husband: {{ woman.husbandName || '—' }}</span>
-                  <span>Mobile: {{ woman.mobileNo || '—' }}</span>
-                  <span>Status: {{ woman.status || '—' }}</span>
-                  <span>Loan Amount: {{ formatCurrency(woman.totalLoanAmount) }}</span>
-                </div>
-
-                <div *ngIf="!woman.loans?.length" class="empty-state">
-                  No loan records found.
-                </div>
-
-                <div class="loan-details"
-                     *ngFor="let loan of woman.loans">
-
-                  <div class="loan-heading">
-                    <div>
-                      <strong>Loan #{{ loan.loanId }}</strong>
-                      <div class="sub-text">
-                        {{ loan.loanPurpose || 'Purpose not specified' }}
-                        · {{ loan.loanGivenDate || 'Date unavailable' }}
-                      </div>
-                    </div>
-
-                    <span class="status-pill"
-                          [class.status-ok]="loan.loanStatus === 'CLOSED'"
-                          [class.status-warning]="loan.loanStatus !== 'CLOSED'">
-                      {{ loan.loanStatus || 'Unknown' }}
-                    </span>
-                  </div>
-
-                  <div class="loan-metrics">
-                    <div>
-                      <span>Sanctioned</span>
-                      <strong>{{ formatCurrency(loan.sanctionedAmount) }}</strong>
-                    </div>
-                    <div>
-                      <span>Disbursed</span>
-                      <strong>{{ formatCurrency(loan.disbursedAmount) }}</strong>
-                    </div>
-                    <div>
-                      <span>Scheduled</span>
-                      <strong>{{ formatCurrency(loan.scheduledAmount) }}</strong>
-                    </div>
-                    <div>
-                      <span>Total Paid</span>
-                      <strong>{{ formatCurrency(loan.totalPaid) }}</strong>
-                    </div>
-                    <div>
-                      <span>Principal Recovered</span>
-                      <strong>{{ formatCurrency(loan.principalRecovered) }}</strong>
-                    </div>
-                    <div>
-                      <span>Interest</span>
-                      <strong>{{ formatCurrency(loan.interestReceived) }}</strong>
-                    </div>
-                    <div>
-                      <span>Penalty</span>
-                      <strong>{{ formatCurrency(loan.penaltyReceived) }}</strong>
-                    </div>
-                    <div>
-                      <span>Outstanding</span>
-                      <strong>{{ formatCurrency(loan.outstandingAmount) }}</strong>
-                    </div>
-                  </div>
-
-                  <div class="table-responsive emi-table-wrapper">
-                    <table class="table audit-table emi-table">
-                      <thead>
-                        <tr>
-                          <th>EMI No.</th>
-                          <th>Due Date</th>
-                          <th>Paid Date</th>
-                          <th class="text-end">Scheduled</th>
-                          <th class="text-end">Paid</th>
-                          <th class="text-end">Remaining</th>
-                          <th class="text-end">Principal</th>
-                          <th class="text-end">Interest</th>
-                          <th class="text-end">Penalty</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        <tr *ngFor="let emi of loan.installments">
-                          <td>{{ emi.installmentNo ?? '—' }}</td>
-                          <td>{{ emi.installmentDate || '—' }}</td>
-                          <td>{{ emi.repaymentDate || '—' }}</td>
-                          <td class="text-end">{{ formatCurrency(emi.scheduledAmount) }}</td>
-                          <td class="text-end">{{ formatCurrency(emi.paidAmount) }}</td>
-                          <td class="text-end">{{ formatCurrency(emi.remainingAmount) }}</td>
-                          <td class="text-end">{{ formatCurrency(emi.principalAmount) }}</td>
-                          <td class="text-end">{{ formatCurrency(emi.interestAmount) }}</td>
-                          <td class="text-end">{{ formatCurrency(emi.penaltyAmount) }}</td>
-                          <td>
-                            <span class="status-pill"
-                                  [class.status-ok]="emi.paymentStatus === 'PAID'"
-                                  [class.status-warning]="emi.paymentStatus !== 'PAID'">
-                              {{ emi.paymentStatus || 'Unknown' }}
-                            </span>
-                          </td>
-                        </tr>
-
-                        <tr *ngIf="!loan.installments?.length">
-                          <td colspan="10" class="empty-state">
-                            No installment records found.
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                </div>
-              </details>
             </div>
           </details>
-
-        </ng-container>
-      </div>
-
-      <ng-template #noHierarchy>
-        <div class="empty-state">
-          No hierarchy records found for the selected filters.
         </div>
-      </ng-template>
-    </section>
 
-    <!-- Balance verification -->
-    <section class="table-card">
-      <div class="table-heading">
-        <div>
-          <h5>Balance Verification &amp; Audit Exceptions</h5>
-          <p>Current balances are verification figures, not substitutes for historical closing balances.</p>
-        </div>
+        <ng-template #noWomanLoans>
+          <div class="empty-inline-state">
+            No loan details are available for this woman.
+          </div>
+        </ng-template>
       </div>
 
-      <div class="table-responsive">
-        <table class="table audit-table">
-          <thead>
-            <tr>
-              <th>VO / ALF</th>
-              <th class="text-end">Current VO / ALF Balance</th>
-              <th class="text-end">Fund Account Balance</th>
-              <th class="text-end">Pending Approvals</th>
-              <th>Exceptions</th>
-            </tr>
-          </thead>
+    </div>
 
-          <tbody>
-            <tr *ngFor="let line of reportLines">
-              <td>
-                <strong>{{ line.voAlfName }}</strong>
-                <div class="sub-text">
-                  {{ line.cmrcName }} · {{ line.villageName }}
-                </div>
-              </td>
+    <div class="woman-modal-footer">
+      <button type="button" class="btn btn-secondary"
+              (click)="closeWomanDetails()">
+        Close
+      </button>
+    </div>
 
-              <td class="text-end">
-                {{ formatCurrency(line.currentVoAlfBalance) }}
-              </td>
-
-              <td class="text-end">
-                {{ formatCurrency(line.fundAccountBalance) }}
-              </td>
-
-              <td class="text-end">
-                {{ line.pendingApprovals || 0 }}
-              </td>
-
-              <td>
-                <ul class="exception-list" *ngIf="line.exceptions?.length">
-                  <li *ngFor="let exception of line.exceptions">
-                    {{ exception }}
-                  </li>
-                </ul>
-
-                <span class="text-success" *ngIf="!line.exceptions?.length">
-                  No reported exceptions
-                </span>
-              </td>
-            </tr>
-
-            <tr *ngIf="!reportLines.length">
-              <td colspan="5" class="empty-state">No records available.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Period transaction history -->
-    <section class="table-card">
-      <div class="table-heading">
-        <div>
-          <h5>Fund Transaction History</h5>
-          <p>Transactions returned by the backend for the selected period.</p>
-        </div>
-      </div>
-
-      <div class="table-responsive">
-        <table class="table audit-table">
-          <thead>
-            <tr>
-              <th>Transaction ID</th>
-              <th>VO / ALF</th>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Category</th>
-              <th class="text-end">Amount</th>
-              <th>Reference</th>
-              <th>Approval</th>
-              <th>Remark</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <ng-container *ngFor="let line of reportLines">
-              <tr *ngFor="let tx of line.transactions">
-                <td>{{ tx.transactionId ?? '—' }}</td>
-                <td>{{ line.voAlfName }}</td>
-                <td>{{ tx.transactionDate || '—' }}</td>
-                <td>{{ tx.transactionType || '—' }}</td>
-                <td>{{ tx.category || '—' }}</td>
-                <td class="text-end">{{ formatCurrency(tx.amount) }}</td>
-                <td>
-                  {{ tx.referenceType || '—' }}
-                  {{ tx.referenceId ? '#' + tx.referenceId : '' }}
-                </td>
-                <td>{{ tx.approvalStatus || '—' }}</td>
-                <td>{{ tx.remark || '—' }}</td>
-              </tr>
-            </ng-container>
-
-            <tr *ngIf="!reportLines.length ||
-                       !reportLines.some">
-              <td colspan="9" class="empty-state">
-                No transactions found.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="audit-note">
-      <i class="bi bi-info-circle"></i>
-      <div>
-        <strong>Audit interpretation</strong>
-        <p>
-          Pending transactions are excluded from posted totals. Internal transfers
-          between CMRC and VO / ALF must not be counted twice in consolidated totals.
-          Historical opening balances should be based on verified prior-period closing
-          balances. Missing history or balance mismatches must be reported as exceptions.
-        </p>
-      </div>
-    </section>
-
-  </ng-container>
+  </div>
 </div>

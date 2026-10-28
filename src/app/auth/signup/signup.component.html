@@ -18,45 +18,88 @@
             {{ errorMessage }}
           </div>
 
-          <form (ngSubmit)="signup()" #signupForm="ngForm">
+          <form
+            (ngSubmit)="signup()"
+            #signupForm="ngForm"
+            novalidate>
 
             <!-- Name -->
             <div class="mb-3">
-              <label for="name" class="form-label">Name</label>
+              <label for="name" class="form-label">
+                Name
+              </label>
+
               <input
                 type="text"
                 id="name"
                 class="form-control"
                 name="name"
                 [(ngModel)]="name"
+                #nameField="ngModel"
                 placeholder="Enter your name"
                 required>
+
+              <div
+                *ngIf="nameField.invalid && nameField.touched"
+                class="text-danger mt-1">
+                <small *ngIf="nameField.errors?.['required']">
+                  Name is required.
+                </small>
+              </div>
             </div>
 
             <!-- Email -->
             <div class="mb-3">
-              <label for="email" class="form-label">Email</label>
+              <label for="email" class="form-label">
+                Email
+              </label>
+
               <input
                 type="email"
                 id="email"
                 class="form-control"
                 name="email"
                 [(ngModel)]="email"
+                #emailField="ngModel"
                 placeholder="Enter your email"
-                required>
+                required
+                email>
+
+              <div
+                *ngIf="emailField.invalid && emailField.touched"
+                class="text-danger mt-1">
+
+                <small *ngIf="emailField.errors?.['required']">
+                  Email is required.
+                </small>
+
+                <small *ngIf="emailField.errors?.['email']">
+                  Please enter a valid email address.
+                </small>
+              </div>
             </div>
 
             <!-- CMRC Name -->
             <div class="mb-3">
-              <label for="cmrcName" class="form-label">CMRC Name</label>
+              <label for="cmrcName" class="form-label">
+                CMRC Name
+              </label>
+
               <input
                 type="text"
                 id="cmrcName"
                 class="form-control"
                 name="cmrcName"
                 [(ngModel)]="cmrcName"
+                #cmrcField="ngModel"
                 placeholder="Enter CMRC name"
                 required>
+
+              <div
+                *ngIf="cmrcField.invalid && cmrcField.touched"
+                class="text-danger mt-1">
+                <small>CMRC Name is required.</small>
+              </div>
             </div>
 
             <!-- Account Number -->
@@ -64,14 +107,22 @@
               <label for="accountNo" class="form-label">
                 Account Number
               </label>
+
               <input
                 type="text"
                 id="accountNo"
                 class="form-control"
                 name="accountNo"
                 [(ngModel)]="accountNo"
+                #accountField="ngModel"
                 placeholder="Enter account number"
                 required>
+
+              <div
+                *ngIf="accountField.invalid && accountField.touched"
+                class="text-danger mt-1">
+                <small>Account Number is required.</small>
+              </div>
             </div>
 
             <!-- Account Opening Date -->
@@ -79,24 +130,36 @@
               <label for="accountOpeningDate" class="form-label">
                 Account Opening Date
               </label>
+
               <input
                 type="date"
                 id="accountOpeningDate"
                 class="form-control"
                 name="accountOpeningDate"
                 [(ngModel)]="accountOpeningDate"
+                #dateField="ngModel"
                 required>
+
+              <div
+                *ngIf="dateField.invalid && dateField.touched"
+                class="text-danger mt-1">
+                <small>Account Opening Date is required.</small>
+              </div>
             </div>
 
             <!-- District -->
             <div class="mb-3">
-              <label for="district" class="form-label">District</label>
+              <label for="district" class="form-label">
+                District
+              </label>
+
               <select
                 id="district"
                 class="form-select"
                 name="district"
                 [(ngModel)]="district"
-                (change)="onDistrictChange()"
+                #districtField="ngModel"
+                (ngModelChange)="onDistrictChange()"
                 required>
 
                 <option value="">Select District</option>
@@ -107,16 +170,26 @@
                   {{ districtName }}
                 </option>
               </select>
+
+              <div
+                *ngIf="districtField.invalid && districtField.touched"
+                class="text-danger mt-1">
+                <small>Please select a district.</small>
+              </div>
             </div>
 
             <!-- Taluka -->
             <div class="mb-3">
-              <label for="taluka" class="form-label">Taluka</label>
+              <label for="taluka" class="form-label">
+                Taluka
+              </label>
+
               <select
                 id="taluka"
                 class="form-select"
                 name="taluka"
                 [(ngModel)]="taluka"
+                #talukaField="ngModel"
                 [disabled]="!district"
                 required>
 
@@ -128,19 +201,45 @@
                   {{ talukaName }}
                 </option>
               </select>
+
+              <div
+                *ngIf="talukaField.invalid && talukaField.touched"
+                class="text-danger mt-1">
+                <small>Please select a taluka.</small>
+              </div>
             </div>
 
             <!-- Password -->
             <div class="mb-3">
-              <label for="password" class="form-label">Password</label>
+              <label for="password" class="form-label">
+                Password
+              </label>
+
               <input
                 type="password"
                 id="password"
                 class="form-control"
                 name="password"
                 [(ngModel)]="password"
-                placeholder="Enter your password"
+                #passwordField="ngModel"
+                placeholder="Enter at least 8 characters"
+                minlength="8"
                 required>
+
+              <div
+                *ngIf="passwordField.invalid && passwordField.touched"
+                class="text-danger mt-1">
+
+                <small
+                  *ngIf="passwordField.errors?.['required']">
+                  Password is required.
+                </small>
+
+                <small
+                  *ngIf="passwordField.errors?.['minlength']">
+                  Password must be at least 8 characters long.
+                </small>
+              </div>
             </div>
 
             <!-- Signup Button -->
