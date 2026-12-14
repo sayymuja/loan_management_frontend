@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 export interface CmrcBalance {
@@ -14,7 +15,7 @@ export interface CmrcBalance {
 })
 export class CmrcBalanceService {
 
-  private apiUrl = 'http://localhost:8080/api/cmrc-balance';
+  private apiUrl = '${environment.apiUrl}/cmrc-balance';
 
   constructor(private http: HttpClient) {}
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 export interface VoAlf {
@@ -17,7 +18,7 @@ export interface VoAlf {
 })
 export class VoAlfService {
 
-  private readonly apiUrl = 'http://localhost:8080/api/vo-alf';
+  private readonly apiUrl = '${environment.apiUrl}/vo-alf';
 
   constructor(private http: HttpClient) {}
 

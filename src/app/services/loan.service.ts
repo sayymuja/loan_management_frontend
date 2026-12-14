@@ -1,6 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 // =========================================================
@@ -89,9 +90,9 @@ export interface LoanImage {
 })
 export class LoanService {
 
-  private apiUrl = 'http://localhost:8080/api/loan';
+  private apiUrl = '${environment.apiUrl}/loan';
 
-  private imageApiUrl = 'http://localhost:8080/api/loan-images';
+  private imageApiUrl = '${environment.apiUrl}/loan-images';
 
   constructor(private http: HttpClient) {}
 
@@ -204,7 +205,7 @@ export class LoanService {
 
   generateClSchedule(loanId: number): Observable<any[]> {
     return this.http.post<any[]>(
-      `http://localhost:8080/api/cl-schedule/generate/${loanId}`,
+      `${environment.apiUrl}/cl-schedule/generate/${loanId}`,
       {}
     );
   }
@@ -215,7 +216,7 @@ export class LoanService {
 
   generateRepayment(loanId: number): Observable<any[]> {
     return this.http.post<any[]>(
-      `http://localhost:8080/api/repayment/generate/${loanId}`,
+      `${environment.apiUrl}/repayment/generate/${loanId}`,
       {}
     );
   }

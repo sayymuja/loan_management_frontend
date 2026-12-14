@@ -27,10 +27,10 @@ export interface Repayment {
 })
 export class RepaymentService {
 
-  private apiUrl = 'http://localhost:8080/api/repayment';
+  private apiUrl = '${environment.apiUrl}/repayment';
 
   private approvalApiUrl =
-    'http://localhost:8080/api/loan-approval-requests';
+    '${environment.apiUrl}/loan-approval-requests';
 
   constructor(private http: HttpClient) {}
 

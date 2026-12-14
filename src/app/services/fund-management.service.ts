@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 export interface FundAccount {
@@ -37,7 +38,7 @@ export interface FundTransactionRequest {
 })
 export class FundManagementService {
 
-  private readonly apiUrl = 'http://localhost:8080/api/fund-management';
+  private readonly apiUrl = '${environment.apiUrl}/fund-management';
 
   constructor(private http: HttpClient) {}
 

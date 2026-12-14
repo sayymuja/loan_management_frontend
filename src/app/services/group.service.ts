@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 export interface Group {
@@ -33,7 +34,7 @@ export interface Group {
 })
 export class GroupService {
 
-  private apiUrl = 'http://localhost:8080/api/group';
+  private apiUrl = '${environment.apiUrl}/group';
 
   constructor(
     private http: HttpClient

@@ -2,6 +2,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Subscription, interval, of } from 'rxjs';
 import { startWith, switchMap, catchError } from 'rxjs/operators';
 
@@ -171,7 +172,7 @@ export class TopbarComponent implements OnInit, OnDestroy {
         startWith(0),
         switchMap(() =>
           this.http.get<any[]>(
-            'http://localhost:8080/api/admin/loan-approvals/pending'
+            '${environment.apiUrl}/admin/loan-approvals/pending'
           ).pipe(
             catchError(error => {
               console.error(

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 
@@ -41,7 +42,7 @@ export interface Women {
 export class WomenService {
 
   private apiUrl =
-    'http://localhost:8080/api/women';
+    '${environment.apiUrl}/women';
 
 
   constructor(

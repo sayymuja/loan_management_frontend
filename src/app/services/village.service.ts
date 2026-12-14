@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 export interface Village {
@@ -14,7 +15,7 @@ export interface Village {
 })
 export class VillageService {
 
-  private apiUrl = 'http://localhost:8080/api/village';
+  private apiUrl = '${environment.apiUrl}/village';
 
   constructor(
     private http: HttpClient

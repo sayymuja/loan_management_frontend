@@ -1,6 +1,7 @@
 
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 
 interface ApprovalRequest {
   id: number;
@@ -75,7 +76,7 @@ export class ApprovalRequestsComponent implements OnInit {
   showDetailsPopup = false;
 
   private readonly apiUrl =
-    'http://localhost:8080/api/admin/loan-approvals';
+    '${environment.apiUrl}/admin/loan-approvals';
 
   // =========================================================
   // USER REGISTRATION APPROVALS
@@ -88,7 +89,7 @@ export class ApprovalRequestsComponent implements OnInit {
   userSuccessMessage = '';
 
   private readonly userApprovalApiUrl =
-    'http://localhost:8080/api/admin/users';
+    '${environment.apiUrl}/admin/users';
 
   // =========================================================
   // FUND RECEIPT / PAYMENT APPROVALS
@@ -105,7 +106,7 @@ export class ApprovalRequestsComponent implements OnInit {
   showFundDetailsPopup = false;
 
   private readonly fundApprovalApiUrl =
-    'http://localhost:8080/api/fund-management/approvals';
+    '${environment.apiUrl}/fund-management/approvals';
 
   constructor(private http: HttpClient) {}
 

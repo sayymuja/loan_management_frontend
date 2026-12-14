@@ -1,6 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 export interface AiChatRequest {
@@ -17,7 +18,7 @@ export interface AiChatResponse {
 })
 export class AiService {
 
-  private readonly apiUrl = 'http://localhost:8080/api/ai/chat';
+  private readonly apiUrl = '${environment.apiUrl}/ai/chat';
 
   constructor(private http: HttpClient) {}
 

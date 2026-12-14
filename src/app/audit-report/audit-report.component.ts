@@ -144,7 +144,7 @@ interface AuditReportResponse {
 export class AuditReportComponent implements OnInit {
 
   private readonly apiUrl =
-    'http://localhost:8080/api/audit-report';
+    '${environment.apiUrl}/audit-report';
 
   reportType: 'MONTHLY' | 'YEARLY' = 'MONTHLY';
 

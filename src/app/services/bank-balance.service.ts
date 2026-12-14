@@ -1,6 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 export interface VoAlfBankBalance {
@@ -17,7 +18,7 @@ export interface VoAlfBankBalance {
 export class BankBalanceService {
 
   private baseUrl =
-    'http://localhost:8080/api/vo-alf-bank-balance';
+    '${environment.apiUrl}/vo-alf-bank-balance';
 
   constructor(private http: HttpClient) {}
 

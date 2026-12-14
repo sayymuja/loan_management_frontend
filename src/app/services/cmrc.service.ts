@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 export interface Cmrc {
@@ -55,7 +56,7 @@ export interface Cmrc {
 })
 export class CmrcService {
 
-  private apiUrl = 'http://localhost:8080/api/cmrc';
+  private apiUrl = '${environment.apiUrl}/cmrc';
 
   constructor(
     private http: HttpClient
