@@ -26,7 +26,7 @@ principalAmount?: number;
 })
 export class ClScheduleService {
 
-  private apiUrl = '${environment.apiUrl}/cl-schedule';
+  private apiUrl = `${environment.apiUrl}/cl-schedule`;
 
   constructor(private http: HttpClient) {}
 

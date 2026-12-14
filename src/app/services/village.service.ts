@@ -15,7 +15,7 @@ export interface Village {
 })
 export class VillageService {
 
-  private apiUrl = '${environment.apiUrl}/village';
+  private apiUrl = `${environment.apiUrl}/village`;
 
   constructor(
     private http: HttpClient

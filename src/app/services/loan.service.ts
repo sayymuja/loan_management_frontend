@@ -90,9 +90,9 @@ export interface LoanImage {
 })
 export class LoanService {
 
-  private apiUrl = '${environment.apiUrl}/loan';
+  private apiUrl = `${environment.apiUrl}/loan`;
 
-  private imageApiUrl = '${environment.apiUrl}/loan-images';
+  private imageApiUrl = `${environment.apiUrl}/loan-images`;
 
   constructor(private http: HttpClient) {}
 

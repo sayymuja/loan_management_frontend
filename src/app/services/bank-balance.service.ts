@@ -18,7 +18,7 @@ export interface VoAlfBankBalance {
 export class BankBalanceService {
 
   private baseUrl =
-    '${environment.apiUrl}/vo-alf-bank-balance';
+    `${environment.apiUrl}/vo-alf-bank-balance`;
 
   constructor(private http: HttpClient) {}
 

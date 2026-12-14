@@ -42,7 +42,7 @@ export interface Women {
 export class WomenService {
 
   private apiUrl =
-    '${environment.apiUrl}/women';
+    `${environment.apiUrl}/women`;
 
 
   constructor(

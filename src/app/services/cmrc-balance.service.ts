@@ -15,7 +15,7 @@ export interface CmrcBalance {
 })
 export class CmrcBalanceService {
 
-  private apiUrl = '${environment.apiUrl}/cmrc-balance';
+  private apiUrl = `${environment.apiUrl}/cmrc-balance`;
 
   constructor(private http: HttpClient) {}
 

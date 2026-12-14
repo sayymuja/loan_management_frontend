@@ -34,7 +34,7 @@ export interface Group {
 })
 export class GroupService {
 
-  private apiUrl = '${environment.apiUrl}/group';
+  private apiUrl = `${environment.apiUrl}/group`;
 
   constructor(
     private http: HttpClient

@@ -35,7 +35,7 @@ export interface VoAlfFund {
 })
 export class VoAlfFundService {
 
-  private apiUrl = '${environment.apiUrl}/vo-alf-fund';
+  private apiUrl = `${environment.apiUrl}/vo-alf-fund`;
 
   constructor(private http: HttpClient) {}
 

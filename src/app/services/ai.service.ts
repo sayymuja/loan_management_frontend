@@ -18,7 +18,7 @@ export interface AiChatResponse {
 })
 export class AiService {
 
-  private readonly apiUrl = '${environment.apiUrl}/ai/chat';
+  private readonly apiUrl = `${environment.apiUrl}/ai/chat`;
 
   constructor(private http: HttpClient) {}
 

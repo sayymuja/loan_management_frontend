@@ -56,7 +56,7 @@ export interface Cmrc {
 })
 export class CmrcService {
 
-  private apiUrl = '${environment.apiUrl}/cmrc';
+  private apiUrl = `${environment.apiUrl}/cmrc`;
 
   constructor(
     private http: HttpClient

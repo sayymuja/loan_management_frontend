@@ -18,7 +18,7 @@ export interface VoAlf {
 })
 export class VoAlfService {
 
-  private readonly apiUrl = '${environment.apiUrl}/vo-alf';
+  private readonly apiUrl = `${environment.apiUrl}/vo-alf`;
 
   constructor(private http: HttpClient) {}
 

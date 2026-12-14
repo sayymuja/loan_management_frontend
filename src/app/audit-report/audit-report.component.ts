@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from 'src/environments/environment.prod';
 
 interface AuditTransaction {
   transactionId?: number;
@@ -144,7 +145,7 @@ interface AuditReportResponse {
 export class AuditReportComponent implements OnInit {
 
   private readonly apiUrl =
-    '${environment.apiUrl}/audit-report';
+    `${environment.apiUrl}/audit-report`;
 
   reportType: 'MONTHLY' | 'YEARLY' = 'MONTHLY';
 

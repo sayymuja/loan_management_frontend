@@ -76,7 +76,7 @@ export class ApprovalRequestsComponent implements OnInit {
   showDetailsPopup = false;
 
   private readonly apiUrl =
-    '${environment.apiUrl}/admin/loan-approvals';
+    `${environment.apiUrl}/admin/loan-approvals`;
 
   // =========================================================
   // USER REGISTRATION APPROVALS
@@ -89,7 +89,7 @@ export class ApprovalRequestsComponent implements OnInit {
   userSuccessMessage = '';
 
   private readonly userApprovalApiUrl =
-    '${environment.apiUrl}/admin/users';
+    `${environment.apiUrl}/admin/users`;
 
   // =========================================================
   // FUND RECEIPT / PAYMENT APPROVALS
@@ -106,7 +106,7 @@ export class ApprovalRequestsComponent implements OnInit {
   showFundDetailsPopup = false;
 
   private readonly fundApprovalApiUrl =
-    '${environment.apiUrl}/fund-management/approvals';
+    `${environment.apiUrl}/fund-management/approvals`;
 
   constructor(private http: HttpClient) {}
 

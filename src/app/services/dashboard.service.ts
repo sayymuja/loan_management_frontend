@@ -8,7 +8,7 @@ import { Observable } from 'rxjs';
 })
 export class DashboardService {
 
-  private baseUrl = '${environment.apiUrl}/dashboard';
+  private baseUrl = `${environment.apiUrl}/dashboard`;
 
   constructor(private http: HttpClient) {
   }

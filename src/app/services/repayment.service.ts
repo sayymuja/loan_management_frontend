@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from 'src/environments/environment.prod';
 
 export interface Repayment {
   id?: number;
@@ -27,10 +28,10 @@ export interface Repayment {
 })
 export class RepaymentService {
 
-  private apiUrl = '${environment.apiUrl}/repayment';
+  private apiUrl = `${environment.apiUrl}/repayment`;
 
   private approvalApiUrl =
-    '${environment.apiUrl}/loan-approval-requests';
+    `${environment.apiUrl}/loan-approval-requests`;
 
   constructor(private http: HttpClient) {}
 

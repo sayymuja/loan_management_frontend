@@ -38,7 +38,7 @@ export interface FundTransactionRequest {
 })
 export class FundManagementService {
 
-  private readonly apiUrl = '${environment.apiUrl}/fund-management';
+  private readonly apiUrl = `${environment.apiUrl}/fund-management`;
 
   constructor(private http: HttpClient) {}
 

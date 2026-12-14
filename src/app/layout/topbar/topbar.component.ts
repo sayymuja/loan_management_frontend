@@ -172,7 +172,7 @@ export class TopbarComponent implements OnInit, OnDestroy {
         startWith(0),
         switchMap(() =>
           this.http.get<any[]>(
-            '${environment.apiUrl}/admin/loan-approvals/pending'
+            `${environment.apiUrl}/admin/loan-approvals/pending`
           ).pipe(
             catchError(error => {
               console.error(

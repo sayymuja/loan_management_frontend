@@ -9,8 +9,8 @@ import { Observable } from 'rxjs';
 })
 export class AuthService {
 
-  private readonly apiUrl = '${environment.apiUrl}/auth';
-  private readonly superAdminUrl = '${environment.apiUrl}/super-admin';
+  private readonly apiUrl = `${environment.apiUrl}/auth`;
+  private readonly superAdminUrl = `${environment.apiUrl}/super-admin`;
 
   constructor(private http: HttpClient) {}
 
